@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom"
 
 import Sidebar from "./Sidebar"
 import Header from "./Header"
+import ChatWidget from "../ChatWidget"
 
 function DashboardLayout() {
     return (
@@ -18,6 +19,8 @@ function DashboardLayout() {
                 </main>
 
             </div>
+
+            <ChatWidget />
 
         </div>
     )
