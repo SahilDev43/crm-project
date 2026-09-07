@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from app.services.openai_service import AskAiError, ask_ai
 
 import app.db.models
 from app.api import api_router
@@ -34,13 +35,29 @@ async def lifespan(app: FastAPI):
     finally:
         shutdown_scheduler()
 
-
 # Create FastAPI application ONLY ONCE
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     lifespan=lifespan,
 )
+
+
+@app.get("/ask-ai")
+def ask(question: str):
+
+    try:
+        response = ask_ai(question)
+    except AskAiError as exc:
+        return JSONResponse(
+            status_code=502,
+            content={"question": question, "error": str(exc)},
+        )
+
+    return {
+        "question": question,
+        "answer": response
+    }
 
 app.add_middleware(
     CORSMiddleware,
