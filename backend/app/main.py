@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from app.services.openai_service import AskAiError, ask_ai
+from app.services.openai_service import AskAiError, answer_question
 
 import app.db.models
 from app.api import api_router
@@ -44,10 +44,10 @@ app = FastAPI(
 
 
 @app.get("/ask-ai")
-def ask(question: str):
+async def ask(question: str):
 
     try:
-        response = ask_ai(question)
+        answer, source = await answer_question(question)
     except AskAiError as exc:
         return JSONResponse(
             status_code=502,
@@ -56,7 +56,8 @@ def ask(question: str):
 
     return {
         "question": question,
-        "answer": response
+        "answer": answer,
+        "source": source,
     }
 
 app.add_middleware(
