@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Loader2, MessageCircle, Send, X } from 'lucide-react'
 
-import { askAi } from '../api/chat'
+import { askAi, type AnswerSource } from '../api/chat'
 
 interface ChatMessage {
     id: number
     role: 'user' | 'assistant'
     text: string
     error?: boolean
+    source?: AnswerSource
 }
 
 const WELCOME: ChatMessage = {
@@ -21,9 +22,21 @@ function ChatWidget() {
     const [messages, setMessages] = useState<ChatMessage[]>([WELCOME])
     const [input, setInput] = useState('')
     const [sending, setSending] = useState(false)
+    const [unread, setUnread] = useState(0)
 
     const scrollRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
+
+    /* Keep the latest `open` value readable from the async send() closure. */
+    const openRef = useRef(open)
+    openRef.current = open
+
+    /* Count assistant replies that land while the panel is closed. */
+    const noteAssistantReply = () => {
+        if (!openRef.current) {
+            setUnread((count) => count + 1)
+        }
+    }
 
     useEffect(() => {
         scrollRef.current?.scrollTo({
@@ -35,6 +48,7 @@ function ChatWidget() {
     useEffect(() => {
         if (open) {
             inputRef.current?.focus()
+            setUnread(0)
         }
     }, [open])
 
@@ -60,8 +74,14 @@ function ChatWidget() {
 
             setMessages((prev) => [
                 ...prev,
-                { id: Date.now() + 1, role: 'assistant', text: answer },
+                {
+                    id: Date.now() + 1,
+                    role: 'assistant',
+                    text: answer.text,
+                    source: answer.source,
+                },
             ])
+            noteAssistantReply()
         } catch (error) {
             const text =
                 error instanceof Error
@@ -77,6 +97,7 @@ function ChatWidget() {
                     error: true,
                 },
             ])
+            noteAssistantReply()
         } finally {
             setSending(false)
         }
@@ -122,8 +143,8 @@ function ChatWidget() {
                                 key={message.id}
                                 className={
                                     message.role === 'user'
-                                        ? 'flex justify-end'
-                                        : 'flex justify-start'
+                                        ? 'flex flex-col items-end'
+                                        : 'flex flex-col items-start'
                                 }
                             >
                                 <div
@@ -138,6 +159,12 @@ function ChatWidget() {
                                 >
                                     {message.text}
                                 </div>
+
+                                {message.source === 'crm' && (
+                                    <span className="mt-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                                        Live CRM data
+                                    </span>
+                                )}
                             </div>
                         ))}
 
@@ -177,13 +204,25 @@ function ChatWidget() {
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transition hover:bg-indigo-700 hover:shadow-xl"
-                aria-label={open ? 'Close chat' : 'Open chat'}
+                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transition hover:bg-indigo-700 hover:shadow-xl"
+                aria-label={
+                    open
+                        ? 'Close chat'
+                        : unread > 0
+                          ? `Open chat, ${unread} new message${unread > 1 ? 's' : ''}`
+                          : 'Open chat'
+                }
             >
                 {open ? (
                     <X className="h-6 w-6" />
                 ) : (
                     <MessageCircle className="h-6 w-6" />
+                )}
+
+                {!open && unread > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-xs font-bold leading-none text-white">
+                        {unread > 9 ? '9+' : unread}
+                    </span>
                 )}
             </button>
         </div>
