@@ -440,20 +440,15 @@ def _truncation_note(shown: int, total: int) -> str:
     return f" (showing {shown} of {total})" if total > shown else ""
 
 
-def format_snapshot(stats: dict) -> str:
-    """Render the stats dict as the text block given to the model."""
+def format_summary(stats: dict) -> str:
+    """Just the totals block - used to ground the tool-calling agent."""
 
     deals = stats["deals"]
     leads = stats["leads"]
     invoices = stats["invoices"]
-    users = stats["users"]
-    companies = stats["companies"]
-    employees = stats["employees"]["list"]
 
     lines = [
-        f"CRM data snapshot (as of {stats['as_of']}, all companies).",
-        "",
-        "== Summary ==",
+        f"(as of {stats['as_of']}, all companies)",
         (
             f"- Deals: {deals['total']} total "
             f"({deals['active']} active, {deals['won']} won, {deals['lost']} lost); "
@@ -477,12 +472,34 @@ def format_snapshot(stats: dict) -> str:
         f"total invoiced amount {_money(invoices['invoiced_amount_total'])}."
     )
     lines.append(
-        f"- Team: {users['active']} active users across "
-        f"{companies['total']} companies."
+        f"- Team: {stats['users']['active']} active users across "
+        f"{stats['companies']['total']} companies."
     )
     lines.append(
         f"- Attendance marked today: {stats['attendance']['marked_today']}."
     )
+    return "\n".join(lines)
+
+
+def format_snapshot(stats: dict) -> str:
+    """Render the whole stats dict, including detail lists.
+
+    Used as the offline fallback when the AI gateway is unreachable.
+    """
+
+    deals = stats["deals"]
+    leads = stats["leads"]
+    invoices = stats["invoices"]
+    users = stats["users"]
+    companies = stats["companies"]
+    employees = stats["employees"]["list"]
+
+    lines = [
+        f"CRM data snapshot (as of {stats['as_of']}, all companies).",
+        "",
+        "== Summary ==",
+        format_summary(stats),
+    ]
 
     # ---- Employees & salaries ----
     if employees:
@@ -584,13 +601,38 @@ def format_snapshot(stats: dict) -> str:
     return "\n".join(lines)
 
 
-def _salary_answer(text: str, employees: list[dict]) -> str | None:
+def _name_in_text(text: str, people: list[dict]) -> str | None:
+    """Return a person's display name if it (or an unambiguous first name)
+    appears in ``text``."""
+
+    named = [p for p in people if p.get("name", "").lower() != "(unnamed)"]
+
+    for person in named:
+        if all(w in text for w in person["name"].lower().split()):
+            return person["name"]
+
+    for person in named:
+        first = person["name"].lower().split()[0]
+        if len(first) > 2 and re.search(rf"\b{re.escape(first)}\b", text):
+            if sum(p["name"].lower().split()[0] == first for p in named) == 1:
+                return person["name"]
+
+    return None
+
+
+def _salary_answer(
+    text: str, employees: list[dict], users: list[dict] | None = None
+) -> str | None:
     """Answer 'what is X's salary' from the employee list, matched by name."""
 
-    if not employees:
-        return None
-
     named = [e for e in employees if e["name"].lower() != "(unnamed)"]
+
+    if not named:
+        # No salary records at all - still catch a named-person question so we
+        # can say so instead of stalling on the AI gateway.
+        if users and _name_in_text(text, users):
+            return f"No salary record exists for {_name_in_text(text, users)}."
+        return None
 
     # Prefer a full-name match; fall back to a first-name match when it is
     # unambiguous (only one person has that first name).
@@ -609,6 +651,10 @@ def _salary_answer(text: str, employees: list[dict]) -> str | None:
                     matches.append(emp)
 
     if not matches:
+        if users:
+            person = _name_in_text(text, users)
+            if person:
+                return f"No salary record exists for {person}."
         return None
 
     if len({m["name"] for m in matches}) > 1:
@@ -644,7 +690,9 @@ def try_direct_answer(question: str, stats: dict) -> str | None:
     text = re.sub(r"\s+", " ", question.lower()).strip()
 
     if "salary" in text or "salaries" in text:
-        salary_answer = _salary_answer(text, stats["employees"]["list"])
+        salary_answer = _salary_answer(
+            text, stats["employees"]["list"], stats["users"]["list"]
+        )
         if salary_answer is not None:
             return salary_answer
 
