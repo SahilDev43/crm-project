@@ -1,6 +1,7 @@
 from sqlalchemy import select, func, or_
 from app.db.base_repository import BaseRepository
 from app.modules.deals.model import Deal
+from app.modules.invoices.model import Invoice
 
 class DealRepository(BaseRepository):
 
@@ -100,6 +101,15 @@ class DealRepository(BaseRepository):
 
     async def update(self, deal: Deal) -> Deal:
         return deal
+
+    async def has_invoices(self, deal_id: int) -> bool:
+        # Soft-deleted invoices count too: their rows still reference the
+        # deal, so the foreign key blocks the delete either way.
+        result = await self.db.execute(
+            select(Invoice.id).where(Invoice.deal_id == deal_id).limit(1)
+        )
+
+        return result.scalar_one_or_none() is not None
 
     async def delete(self, deal: Deal) -> None:
         await self.db.delete(deal)

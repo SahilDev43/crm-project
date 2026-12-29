@@ -157,6 +157,12 @@ class DealNotFoundError(AppException):
     detail = "Deal not found"
 
 
+class DealHasInvoicesError(AppException):
+    """Raised when deleting a deal that still has invoices linked to it."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Deal has invoices and cannot be deleted"
+
+
 class ProjectTypeNotFoundError(AppException):
     """Raised when project type is not found."""
     status_code = status.HTTP_404_NOT_FOUND

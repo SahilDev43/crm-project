@@ -1,5 +1,6 @@
 from app.common.exceptions import (
     DealNotFoundError,
+    DealHasInvoicesError,
     CompanyNotFoundError,
     LeadNotFoundError,
     ProjectTypeNotFoundError,
@@ -472,6 +473,9 @@ class DealService:
 
         if not deal:
             raise DealNotFoundError()
+
+        if await self.repo.has_invoices(deal_id):
+            raise DealHasInvoicesError()
 
         async with self.uow:
 
