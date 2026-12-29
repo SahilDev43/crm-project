@@ -170,6 +170,92 @@ class PermissionSeeder(BaseSeeder):
         {
             "name": "reports.export",
             "description": "Export report data as CSV"
+        },
+
+        #Companies
+        {
+            "name": "companies.view",
+            "description": "View companies"
+        },
+        {
+            "name": "companies.create",
+            "description": "Create companies"
+        },
+        {
+            "name": "companies.update",
+            "description": "Update companies"
+        },
+        {
+            "name": "companies.delete",
+            "description": "Delete companies"
+        },
+
+        #Leads
+        {
+            "name": "leads.view",
+            "description": "View leads"
+        },
+        {
+            "name": "leads.delete",
+            "description": "Delete leads"
+        },
+
+        #Deals
+        {
+            "name": "deals.view",
+            "description": "View deals"
+        },
+        {
+            "name": "deals.create",
+            "description": "Create deals"
+        },
+        {
+            "name": "deals.update",
+            "description": "Update deals"
+        },
+        {
+            "name": "deals.delete",
+            "description": "Delete deals"
+        },
+        {
+            "name": "deals.assign",
+            "description": "Assign deals to users"
+        },
+        {
+            "name": "deals.change_status",
+            "description": "Change deal status"
+        },
+
+        #Teams
+        {
+            "name": "teams.view",
+            "description": "View teams"
+        },
+        {
+            "name": "teams.create",
+            "description": "Create teams"
+        },
+        {
+            "name": "teams.update",
+            "description": "Update teams"
+        },
+        {
+            "name": "teams.delete",
+            "description": "Delete teams"
+        },
+        {
+            "name": "teams.manage_members",
+            "description": "Add and remove team members"
+        },
+
+        #Attendance
+        {
+            "name": "attendance.view",
+            "description": "View attendance of other users"
+        },
+        {
+            "name": "attendance.manage",
+            "description": "Manage company-wide attendance"
         }
     ]
 
