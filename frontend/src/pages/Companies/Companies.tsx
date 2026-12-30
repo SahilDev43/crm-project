@@ -6,8 +6,6 @@ import {
   Eye,
   Loader2,
   Building2,
-  X,
-  AlertTriangle,
   Search,
   ChevronLeft,
   ChevronRight,
@@ -24,6 +22,7 @@ import CompanyForm from './CompanyForm'
 import CompanyView from './CompanyView'
 import { getAssetUrl } from '../../api/client'
 import Avatar from '../../components/ui/Avatar'
+import ConfirmModal from '../../components/ui/ConfirmModal'
 import EmptyState from '../../components/ui/EmptyState'
 import StatusPill from '../../components/ui/StatusPill'
 import { formatDateTime, timeAgo } from '../../lib/format'
@@ -376,88 +375,16 @@ function Companies() {
         )}
 
       {companyToDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) {
-              setCompanyToDelete(null)
-            }
-          }}
+        <ConfirmModal
+          title="Delete company?"
+          confirmLabel="Delete Company"
+          busyLabel="Deleting..."
+          busy={deleting}
+          onConfirm={handleDelete}
+          onClose={() => setCompanyToDelete(null)}
         >
-          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
-
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
-              <div className="flex items-center gap-3">
-
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
-                  <AlertTriangle size={18} />
-                </div>
-
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Delete Company
-                </h2>
-
-              </div>
-
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setCompanyToDelete(null)}
-                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-              >
-                <X size={18} />
-              </button>
-
-            </div>
-
-            {/* Body */}
-            <div className="px-6 py-6">
-
-              <p className="text-sm leading-6 text-slate-600">
-                Are you sure you want to delete
-                {' '}
-                <span className="font-semibold text-slate-900">
-                  {companyToDelete.name}
-                </span>
-                ?
-              </p>
-
-              <p className="mt-2 text-sm text-slate-500">
-                This action cannot be undone.
-              </p>
-
-            </div>
-
-            {/* Footer */}
-            <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setCompanyToDelete(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={handleDelete}
-                className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {deleting && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                {deleting ? 'Deleting...' : 'Delete Company'}
-              </button>
-
-            </div>
-
-          </div>
-        </div>
+          <strong>{companyToDelete.name}</strong> will be removed. This action cannot be undone.
+        </ConfirmModal>
       )}
 
       {companyToView !== null && (

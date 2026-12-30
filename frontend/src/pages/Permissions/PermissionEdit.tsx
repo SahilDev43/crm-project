@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
+
+import { Field, FormModal, inputClass } from '../../components/ui/FormModal'
 
 import {
   getPermission,
@@ -131,125 +133,49 @@ function PermissionEdit({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <FormModal
+      icon={KeyRound}
+      title="Edit Permission"
+      subtitle={
+        permission
+          ? `Editing permission #${permission.id}`
+          : 'Update permission information.'
+      }
+      submitLabel="Save Changes"
+      busyLabel="Saving..."
+      busy={saving}
+      loading={loading}
+      loadingText="Loading permission..."
+      error={error}
+      onSubmit={handleSubmit}
+      onClose={onClose}
+    >
+      <Field label="Permission name" required>
+        <input
+          type="text"
+          name="name"
+          value={form.name ?? ''}
+          onChange={handleChange}
+          required
+          minLength={3}
+          maxLength={100}
+          className={inputClass}
+          placeholder="e.g. users.create"
+        />
+      </Field>
 
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              Edit Permission
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-500">
-              Update permission information.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-          >
-            <X size={18} />
-          </button>
-
-        </div>
-
-        <form onSubmit={handleSubmit}>
-
-          <div className="p-6">
-
-            {loading ? (
-              <div className="py-10 text-center text-sm text-slate-500">
-                Loading permission...
-              </div>
-            ) : (
-              <>
-                {error && (
-                  <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                    {error}
-                  </div>
-                )}
-
-                {permission && (
-                  <div className="mb-5 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                    Editing permission #{permission.id}
-                  </div>
-                )}
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Permission Name *
-                  </label>
-
-                  <input
-                    type="text"
-                    name="name"
-                    value={form.name ?? ''}
-                    onChange={handleChange}
-                    required
-                    minLength={3}
-                    maxLength={100}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                    placeholder="e.g. users.create"
-                  />
-                </div>
-
-                <div className="mt-4">
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Description
-                  </label>
-
-                  <textarea
-                    name="description"
-                    value={form.description ?? ''}
-                    onChange={handleChange}
-                    maxLength={100}
-                    rows={4}
-                    className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                    placeholder="Describe what this permission allows..."
-                  />
-
-                  <p className="mt-1 text-xs text-slate-400">
-                    Maximum 100 characters.
-                  </p>
-                </div>
-              </>
-            )}
-
-          </div>
-
-          <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              disabled={loading || saving}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {saving
-                ? 'Saving...'
-                : 'Save Changes'}
-            </button>
-
-          </div>
-
-        </form>
-
-      </div>
-
-    </div>
+      <Field label="Description" hint="Maximum 100 characters.">
+        <textarea
+          name="description"
+          value={form.description ?? ''}
+          onChange={handleChange}
+          maxLength={100}
+          rows={4}
+          className={`${inputClass} resize-none`}
+          placeholder="Describe what this permission allows..."
+        />
+      </Field>
+    </FormModal>
   )
 }
 

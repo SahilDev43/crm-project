@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { ShieldCheck, X } from 'lucide-react'
+
+import { FormError, buttonPrimary, buttonSecondary } from '../../components/ui/FormModal'
 
 import {
   getRolePermissions,
@@ -122,19 +124,29 @@ function RolePermissions({
     }
   }
 
+  // Built by hand in the FormModal look: saving here is a button click,
+  // not a form submit, so the shared form shell is not used.
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Manage Permissions"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+      >
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="relative flex items-start gap-4 bg-gradient-to-b from-slate-50 to-white px-6 pb-5 pt-6 pr-14">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <ShieldCheck size={20} />
+          </span>
 
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
               Manage Permissions
             </h2>
 
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-0.5 text-sm text-slate-500">
               {roleName}
             </p>
           </div>
@@ -143,31 +155,27 @@ function RolePermissions({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close"
+            className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 disabled:opacity-50"
           >
             <X size={18} />
           </button>
-
         </div>
 
-        <div className="overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-slate-200 px-6 py-5">
 
-          {error && (
-            <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
+          {error && <FormError>{error}</FormError>}
 
           {loading ? (
-            <div className="py-10 text-center text-sm text-slate-500">
+            <p className="py-10 text-center text-sm text-slate-500">
               Loading permissions...
-            </div>
+            </p>
           ) : permissions.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
+            <p className="py-10 text-center text-sm text-slate-500">
               No permissions available.
-            </div>
+            </p>
           ) : (
-            <div className="space-y-2">
+            <div className="grid gap-2 sm:grid-cols-2">
 
               {permissions.map((permission) => {
                 const selected = isSelected(
@@ -177,10 +185,10 @@ function RolePermissions({
                 return (
                   <label
                     key={permission.id}
-                    className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 transition ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 ${
                       selected
-                        ? 'border-red-200 bg-red-50'
-                        : 'border-slate-200 hover:bg-slate-50'
+                        ? 'border-slate-300 bg-slate-50'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
                     }`}
                   >
 
@@ -193,22 +201,22 @@ function RolePermissions({
                           permission.id
                         )
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-red-600"
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-red-600"
                     />
 
-                    <div className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1">
 
-                      <p className="text-sm font-medium text-slate-900">
+                      <span className="block break-words text-sm font-medium text-slate-900">
                         {permission.name}
-                      </p>
+                      </span>
 
                       {permission.description && (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <span className="mt-0.5 block text-xs text-slate-500">
                           {permission.description}
-                        </p>
+                        </span>
                       )}
 
-                    </div>
+                    </span>
 
                   </label>
                 )
@@ -219,25 +227,33 @@ function RolePermissions({
 
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Cancel
-          </button>
+          <div className="min-w-0 text-sm text-slate-500">
+            {!loading && permissions.length > 0 && (
+              <>{selectedIds.size} of {permissions.length} selected</>
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={loading || saving || !hasChanges}
-            className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className={buttonSecondary}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={loading || saving || !hasChanges}
+              className={buttonPrimary}
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
 
         </div>
 

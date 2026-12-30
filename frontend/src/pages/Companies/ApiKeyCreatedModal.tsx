@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, CheckCircle2, Copy, X } from "lucide-react"
+import { AlertTriangle, Check, CheckCircle2, Copy, X } from "lucide-react"
 
 interface ApiKeyCreatedModalProps {
     apiKey: string
@@ -28,97 +28,105 @@ function ApiKeyCreatedModal({
         }
     }
 
+    // Same look as ConfirmModal, built by hand because it has one button
+    // and a copy field. It closes only with the X or Done button.
     return (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
 
-            <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-label="API key created"
+                className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+            >
 
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close"
+                    className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                    <X size={18} />
+                </button>
 
-                    <div className="flex items-center gap-3">
+                <div className="text-center">
 
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-50 text-green-600">
-                            <CheckCircle2 size={20} />
-                        </div>
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-100">
+                        <CheckCircle2 size={22} />
+                    </span>
 
-                        <h2 className="text-lg font-semibold text-slate-900">
-                            API Key Created
-                        </h2>
+                    <h2 className="mt-5 text-lg font-semibold tracking-tight text-slate-900">
+                        API key created
+                    </h2>
 
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-                    >
-                        <X size={18} />
-                    </button>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                        Copy the key below and store it somewhere safe.
+                    </p>
 
                 </div>
 
-                <div className="p-6">
+                <div className="mt-5">
 
-                    <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                        <strong>Save this API key now.</strong>
+                    <label
+                        htmlFor="created-api-key"
+                        className="mb-1.5 block text-sm font-medium text-slate-700"
+                    >
+                        API key
+                    </label>
+
+                    <div className="flex gap-2">
+
+                        <input
+                            id="created-api-key"
+                            type="text"
+                            value={apiKey}
+                            readOnly
+                            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-sm text-slate-700 outline-none"
+                        />
+
+                        <button
+                            type="button"
+                            onClick={handleCopy}
+                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+                        >
+                            {copied ? (
+                                <Check size={16} className="text-emerald-400" />
+                            ) : (
+                                <Copy size={16} />
+                            )}
+
+                            {copied
+                                ? 'Copied'
+                                : 'Copy'}
+                        </button>
+
+                    </div>
+
+                    {copyError && (
+                        <p className="mt-1.5 text-xs text-red-600">
+                            Unable to copy automatically. Please select and copy the key manually.
+                        </p>
+                    )}
+
+                </div>
+
+                <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+                    <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+
+                    <div className="min-w-0">
+                        <strong className="font-semibold">Save this API key now.</strong>
                         {' '}
                         You may not be able to view the full key again.
                     </div>
-
-                    <div className="mt-5">
-
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
-                            API Key
-                        </label>
-
-                        <div className="flex gap-2">
-
-                            <input
-                                type="text"
-                                value={apiKey}
-                                readOnly
-                                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-sm text-slate-700 outline-none"
-                            />
-
-                            <button
-                                type="button"
-                                onClick={handleCopy}
-                                className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-                            >
-                                {copied ? (
-                                    <Check size={16} className="text-green-400" />
-                                ) : (
-                                    <Copy size={16} />
-                                )}
-
-                                {copied
-                                    ? 'Copied'
-                                    : 'Copy'}
-                            </button>
-
-                        </div>
-
-                        {copyError && (
-                            <p className="mt-2 text-xs text-red-600">
-                                Unable to copy automatically. Please select and copy the key manually.
-                            </p>
-                        )}
-
-                    </div>
-
                 </div>
 
-                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700"
-                    >
-                        Done
-                    </button>
-
-                </div>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="mt-6 w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                >
+                    Done
+                </button>
 
             </div>
 

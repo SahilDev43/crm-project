@@ -21,6 +21,7 @@ import type { CompanyApiKey } from '../../types/company'
 import CompanyApiKeyForm from './CompanyApiKeyForm'
 import ApiKeyCreatedModal from './ApiKeyCreatedModal'
 import Avatar from '../../components/ui/Avatar'
+import ConfirmModal from '../../components/ui/ConfirmModal'
 import {
     DetailChip,
     DetailGrid,
@@ -466,66 +467,18 @@ function CompanyView({
             )}
 
             {keyToRevoke && (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget && !revoking) {
-                            setKeyToRevoke(null)
-                        }
-                    }}
+                <ConfirmModal
+                    title="Revoke API key?"
+                    icon={ShieldOff}
+                    confirmLabel="Revoke Key"
+                    busyLabel="Revoking..."
+                    busy={revoking}
+                    stacked
+                    onConfirm={handleRevokeApiKey}
+                    onClose={() => setKeyToRevoke(null)}
                 >
-                    <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
-
-                        <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-4">
-
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
-                                <ShieldOff size={18} />
-                            </div>
-
-                            <h2 className="text-lg font-semibold text-slate-900">
-                                Revoke API Key
-                            </h2>
-
-                        </div>
-
-                        <div className="px-6 py-6">
-                            <p className="text-sm leading-6 text-slate-600">
-                                Are you sure you want to revoke
-                                {' '}
-                                <span className="font-semibold text-slate-900">
-                                    {keyToRevoke.name}
-                                </span>
-                                ? Any requests using this key will stop working immediately.
-                            </p>
-                        </div>
-
-                        <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-
-                            <button
-                                type="button"
-                                disabled={revoking}
-                                onClick={() => setKeyToRevoke(null)}
-                                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                            >
-                                Cancel
-                            </button>
-
-                            <button
-                                type="button"
-                                disabled={revoking}
-                                onClick={handleRevokeApiKey}
-                                className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {revoking && (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                )}
-                                {revoking ? 'Revoking...' : 'Revoke Key'}
-                            </button>
-
-                        </div>
-
-                    </div>
-                </div>
+                    <strong>{keyToRevoke.name}</strong> will be revoked. Any requests using this key will stop working immediately.
+                </ConfirmModal>
             )}
         </>
     )

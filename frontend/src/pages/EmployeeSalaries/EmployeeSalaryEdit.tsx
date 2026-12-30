@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Wallet } from 'lucide-react'
+
+import {
+    Field,
+    FormContext,
+    FormGrid,
+    FormModal,
+    inputClass,
+} from '../../components/ui/FormModal'
 
 import {
     getEmployeeSalary,
@@ -19,9 +27,6 @@ interface EmployeeSalaryEditProps {
     onClose: () => void
     onSuccess: () => void
 }
-
-const inputClass =
-    'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500'
 
 function EmployeeSalaryEdit({
     salaryId,
@@ -150,225 +155,116 @@ function EmployeeSalaryEdit({
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <FormModal
+            icon={Wallet}
+            title="Edit Employee Salary"
+            subtitle={`Record #${salaryId}`}
+            submitLabel="Save Changes"
+            busyLabel="Saving..."
+            busy={saving}
+            loading={loading}
+            loadingText="Loading employee salary..."
+            error={error}
+            onSubmit={handleSubmit}
+            onClose={onClose}
+        >
+            <FormGrid>
+                <FormContext label="Employee">{employeeLabel}</FormContext>
 
-            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-xl">
+                <FormContext label="Salary structure">
+                    {structureLabel}
+                </FormContext>
+            </FormGrid>
 
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <FormGrid>
+                <Field label="Effective from" required>
+                    <input
+                        type="date"
+                        value={effectiveFrom}
+                        onChange={(event) =>
+                            setEffectiveFrom(event.target.value)
+                        }
+                        className={inputClass}
+                    />
+                </Field>
 
-                    <div>
-                        <h2 className="text-lg font-semibold text-slate-900">
-                            Edit Employee Salary
-                        </h2>
+                <Field
+                    label="Effective to"
+                    hint={
+                        hadEffectiveTo &&
+                        'This record already has an end date — clearing it here has no effect.'
+                    }
+                >
+                    <input
+                        type="date"
+                        value={effectiveTo}
+                        onChange={(event) =>
+                            setEffectiveTo(event.target.value)
+                        }
+                        className={inputClass}
+                    />
+                </Field>
+            </FormGrid>
 
-                        <p className="mt-1 text-xs text-slate-500">
-                            Record #{salaryId}
-                        </p>
-                    </div>
+            <FormGrid>
+                <Field label="Basic salary (₹)" required>
+                    <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={basicSalary}
+                        onChange={(event) =>
+                            setBasicSalary(event.target.value)
+                        }
+                        className={inputClass}
+                    />
+                </Field>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={saving}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                        <X size={18} />
-                    </button>
+                <Field label="Gross salary (₹)">
+                    <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={grossSalary}
+                        onChange={(event) =>
+                            setGrossSalary(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder="Optional"
+                    />
+                </Field>
+            </FormGrid>
 
-                </div>
-
-                <form onSubmit={handleSubmit}>
-
-                    <div className="p-6">
-
-                        {loading ? (
-                            <div className="py-10 text-center text-sm text-slate-500">
-                                Loading employee salary...
-                            </div>
-                        ) : (
-                            <div className="space-y-4">
-
-                                {error && (
-                                    <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                                        {error}
-                                    </div>
-                                )}
-
-                                <div className="grid grid-cols-1 gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm sm:grid-cols-2">
-                                    <div>
-                                        <p className="text-xs font-medium uppercase text-slate-400">
-                                            Employee
-                                        </p>
-                                        <p className="text-slate-700">
-                                            {employeeLabel}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-medium uppercase text-slate-400">
-                                            Salary Structure
-                                        </p>
-                                        <p className="text-slate-700">
-                                            {structureLabel}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Effective From *
-                                        </label>
-
-                                        <input
-                                            type="date"
-                                            value={effectiveFrom}
-                                            onChange={(event) =>
-                                                setEffectiveFrom(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Effective To
-                                        </label>
-
-                                        <input
-                                            type="date"
-                                            value={effectiveTo}
-                                            onChange={(event) =>
-                                                setEffectiveTo(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                        />
-
-                                        {hadEffectiveTo && (
-                                            <p className="mt-1 text-xs text-slate-400">
-                                                This record already has an end
-                                                date — clearing it here has no
-                                                effect.
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Basic Salary (₹) *
-                                        </label>
-
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            value={basicSalary}
-                                            onChange={(event) =>
-                                                setBasicSalary(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Gross Salary (₹)
-                                        </label>
-
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            value={grossSalary}
-                                            onChange={(event) =>
-                                                setGrossSalary(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                            placeholder="Optional"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Status
-                                    </label>
-
-                                    <select
-                                        value={status}
-                                        onChange={(event) =>
-                                            setStatus(
-                                                Number(event.target.value),
-                                            )
-                                        }
-                                        className={inputClass}
-                                    >
-                                        {SALARY_STATUS_OPTIONS.map((option) => (
-                                            <option
-                                                key={option.value}
-                                                value={option.value}
-                                            >
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Remarks
-                                    </label>
-
-                                    <textarea
-                                        value={remarks}
-                                        onChange={(event) =>
-                                            setRemarks(event.target.value)
-                                        }
-                                        rows={2}
-                                        className={`${inputClass} resize-none`}
-                                    />
-                                </div>
-
-                            </div>
-                        )}
-
-                    </div>
-
-                    <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={saving}
-                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            <Field label="Status">
+                <select
+                    value={status}
+                    onChange={(event) =>
+                        setStatus(Number(event.target.value))
+                    }
+                    className={inputClass}
+                >
+                    {SALARY_STATUS_OPTIONS.map((option) => (
+                        <option
+                            key={option.value}
+                            value={option.value}
                         >
-                            Cancel
-                        </button>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+            </Field>
 
-                        <button
-                            type="submit"
-                            disabled={loading || saving}
-                            className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {saving ? 'Saving...' : 'Save Changes'}
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-        </div>
+            <Field label="Remarks">
+                <textarea
+                    value={remarks}
+                    onChange={(event) =>
+                        setRemarks(event.target.value)
+                    }
+                    rows={2}
+                    className={`${inputClass} resize-none`}
+                />
+            </Field>
+        </FormModal>
     )
 }
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { X, Plus, Trash2 } from 'lucide-react'
+import { FileText, Plus, Search, Trash2 } from 'lucide-react'
+
+import { Field, FormGrid, FormModal, FormSection, inputClass } from '../../components/ui/FormModal'
 
 import { getDeals, getDealStatuses } from '../../api/deals'
 import { createInvoice, getInvoiceErrorMessage } from '../../api/invoices'
@@ -272,503 +274,380 @@ function InvoiceCreate({
     }
 
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-4">
-
-            <div className="mx-auto my-8 w-full max-w-5xl rounded-xl bg-white shadow-xl">
-
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
+        <FormModal
+            icon={FileText}
+            title="Create Invoice"
+            subtitle="Create an invoice from an existing deal."
+            size="xl"
+            submitLabel="Create Invoice"
+            busyLabel="Creating..."
+            busy={loading}
+            submitDisabled={loadingDeals}
+            error={error}
+            footerNote={
+                items.length === 1
+                    ? '1 line item'
+                    : `${items.length} line items`
+            }
+            onSubmit={handleSubmit}
+            onClose={onClose}
+        >
+            <FormSection title="Invoice">
+                <FormGrid cols={3}>
+                    {/* Built by hand, not with Field: the results menu must not sit inside a <label>. */}
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900">
-                            Create Invoice
-                        </h2>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            Create an invoice from an existing deal.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-                    >
-                        <X size={20} />
-                    </button>
-
-                </div>
-
-                <form
-                    onSubmit={handleSubmit}
-                    className="space-y-6 p-6"
-                >
-
-                    {error && (
-                        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                            {error}
-                        </div>
-                    )}
-
-                    {/* Deal + Dates */}
-
-                    <div className="grid gap-5 md:grid-cols-3">
-
-                        <div className="md:col-span-1">
-                            <label className="block text-sm font-medium text-slate-700">
-                                Deal *
-                            </label>
-
-                            <div className="relative">
-                                <input
-                                    type="text"
-                                    value={dealSearch}
-                                    onChange={(event) => {
-                                        setDealSearch(event.target.value)
-                                        setShowDealResults(true)
-                                        setDealId('')
-                                    }}
-                                    onFocus={() => setShowDealResults(true)}
-                                    disabled={loading || loadingDeals}
-                                    placeholder={
-                                        loadingDeals
-                                            ? 'Loading...'
-                                            : 'Search won deals...'
-                                    }
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-
-                                {showDealResults && dealSearch.trim() && (
-                                    <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
-
-                                        {searchingDeals ? (
-                                            <div className="px-4 py-3 text-sm text-slate-500">
-                                                Searching...
-                                            </div>
-                                        ) : deals.length === 0 ? (
-                                            <div className="px-4 py-3 text-sm text-slate-500">
-                                                No won deals found.
-                                            </div>
-                                        ) : (
-                                            deals.map((deal) => (
-                                                <button
-                                                    key={deal.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleDealChange(deal)
-                                                    }
-                                                    className="block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50"
-                                                >
-                                                    <div className="text-sm font-medium text-slate-900">
-                                                        {deal.title}
-                                                    </div>
-
-                                                    <div className="mt-1 text-xs text-slate-500">
-                                                        {deal.client_name}
-
-                                                        {deal.client_email && (
-                                                            <> • {deal.client_email}</>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="mt-1 text-xs text-slate-400">
-                                                        Deal #{deal.id}
-                                                    </div>
-                                                </button>
-                                            ))
-                                        )}
-
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700">
-                                Invoice Date *
-                            </label>
-
-                            <input
-                                type="date"
-                                value={invoiceDate}
-                                onChange={(event) =>
-                                    setInvoiceDate(event.target.value)
-                                }
-                                disabled={loading}
-                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700">
-                                Due Date
-                            </label>
-
-                            <input
-                                type="date"
-                                value={dueDate}
-                                onChange={(event) =>
-                                    setDueDate(event.target.value)
-                                }
-                                disabled={loading}
-                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                            />
-                        </div>
-
-                    </div>
-
-                    {/* Customer */}
-
-                    <div>
-
-                        <h3 className="mb-4 text-sm font-semibold text-slate-900">
-                            Customer Details
-                        </h3>
-
-                        <div className="grid gap-5 md:grid-cols-2">
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    Customer Name *
-                                </label>
-
-                                <input
-                                    value={customerName}
-                                    onChange={(event) =>
-                                        setCustomerName(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    Company
-                                </label>
-
-                                <input
-                                    value={customerCompany}
-                                    onChange={(event) =>
-                                        setCustomerCompany(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    Email
-                                </label>
-
-                                <input
-                                    type="email"
-                                    value={customerEmail}
-                                    onChange={(event) =>
-                                        setCustomerEmail(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    Phone
-                                </label>
-
-                                <input
-                                    value={customerPhone}
-                                    onChange={(event) =>
-                                        setCustomerPhone(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div className="md:col-span-2">
-                                <label className="block text-sm font-medium text-slate-700">
-                                    Address
-                                </label>
-
-                                <textarea
-                                    rows={2}
-                                    value={customerAddress}
-                                    onChange={(event) =>
-                                        setCustomerAddress(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full resize-none rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    State
-                                </label>
-
-                                <input
-                                    value={customerState}
-                                    onChange={(event) =>
-                                        setCustomerState(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700">
-                                    State Code
-                                </label>
-
-                                <input
-                                    value={customerStateCode}
-                                    onChange={(event) =>
-                                        setCustomerStateCode(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                            <div className="md:col-span-2">
-                                <label className="block text-sm font-medium text-slate-700">
-                                    GSTIN
-                                </label>
-
-                                <input
-                                    value={customerGstin}
-                                    onChange={(event) =>
-                                        setCustomerGstin(event.target.value)
-                                    }
-                                    disabled={loading}
-                                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm uppercase outline-none focus:border-red-500"
-                                />
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {/* Items */}
-
-                    <div>
-
-                        <div className="mb-4 flex items-center justify-between">
-
-                            <h3 className="text-sm font-semibold text-slate-900">
-                                Invoice Items
-                            </h3>
-
-                            <button
-                                type="button"
-                                onClick={addItem}
-                                disabled={loading}
-                                className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
-                            >
-                                <Plus size={15} />
-                                Add Item
-                            </button>
-
-                        </div>
-
-                        <div className="space-y-4">
-
-                            {items.map((item, index) => (
-                                <div
-                                    key={index}
-                                    className="rounded-xl border border-slate-200 p-4"
-                                >
-
-                                    <div className="grid gap-4 md:grid-cols-6">
-
-                                        <div className="md:col-span-2">
-                                            <label className="block text-xs font-medium uppercase text-slate-400">
-                                                Description
-                                            </label>
-
-                                            <input
-                                                value={item.description}
-                                                onChange={(event) =>
-                                                    updateItem(
-                                                        index,
-                                                        'description',
-                                                        event.target.value
-                                                    )
-                                                }
-                                                disabled={loading}
-                                                placeholder="Service description"
-                                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-xs font-medium uppercase text-slate-400">
-                                                Quantity
-                                            </label>
-
-                                            <input
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
-                                                value={item.quantity}
-                                                onChange={(event) =>
-                                                    updateItem(
-                                                        index,
-                                                        'quantity',
-                                                        event.target.value
-                                                    )
-                                                }
-                                                disabled={loading}
-                                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-xs font-medium uppercase text-slate-400">
-                                                Unit Price
-                                            </label>
-
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={item.unit_price}
-                                                onChange={(event) =>
-                                                    updateItem(
-                                                        index,
-                                                        'unit_price',
-                                                        event.target.value
-                                                    )
-                                                }
-                                                disabled={loading}
-                                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-xs font-medium uppercase text-slate-400">
-                                                Discount
-                                            </label>
-
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={item.discount}
-                                                onChange={(event) =>
-                                                    updateItem(
-                                                        index,
-                                                        'discount',
-                                                        event.target.value
-                                                    )
-                                                }
-                                                disabled={loading}
-                                                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-xs font-medium uppercase text-slate-400">
-                                                GST %
-                                            </label>
-
-                                            <div className="mt-1.5 flex gap-2">
-
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.01"
-                                                    value={item.gst_rate}
-                                                    onChange={(event) =>
-                                                        updateItem(
-                                                            index,
-                                                            'gst_rate',
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    disabled={loading}
-                                                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                                />
-
-                                                {items.length > 1 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            removeItem(index)
-                                                        }
-                                                        disabled={loading}
-                                                        className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                                                        title="Remove item"
-                                                    >
-                                                        <Trash2 size={17} />
-                                                    </button>
-                                                )}
-
-                                            </div>
-                                        </div>
-
-                                    </div>
-
-                                </div>
-                            ))}
-
-                        </div>
-
-                    </div>
-
-                    {/* Notes */}
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700">
-                            Notes
+                        <label
+                            htmlFor="invoice-deal-search"
+                            className="mb-1.5 block text-sm font-medium text-slate-700"
+                        >
+                            Deal
+                            <span className="ml-0.5 text-red-500">*</span>
                         </label>
 
-                        <textarea
-                            rows={3}
-                            value={notes}
+                        <div className="relative">
+                            <Search
+                                size={16}
+                                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                                id="invoice-deal-search"
+                                type="text"
+                                value={dealSearch}
+                                onChange={(event) => {
+                                    setDealSearch(event.target.value)
+                                    setShowDealResults(true)
+                                    setDealId('')
+                                }}
+                                onFocus={() => setShowDealResults(true)}
+                                disabled={loading || loadingDeals}
+                                placeholder={
+                                    loadingDeals
+                                        ? 'Loading...'
+                                        : 'Search won deals...'
+                                }
+                                className={`${inputClass} pl-9`}
+                            />
+
+                            {showDealResults && dealSearch.trim() && (
+                                <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                                    {searchingDeals ? (
+                                        <div className="px-3 py-2.5 text-sm text-slate-500">
+                                            Searching...
+                                        </div>
+                                    ) : deals.length === 0 ? (
+                                        <div className="px-3 py-2.5 text-sm text-slate-500">
+                                            No won deals found.
+                                        </div>
+                                    ) : (
+                                        deals.map((deal) => (
+                                            <button
+                                                key={deal.id}
+                                                type="button"
+                                                onClick={() =>
+                                                    handleDealChange(deal)
+                                                }
+                                                className="block w-full rounded-md px-3 py-2 text-left hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
+                                            >
+                                                <div className="flex items-baseline justify-between gap-3">
+                                                    <span className="truncate text-sm font-medium text-slate-900">
+                                                        {deal.title}
+                                                    </span>
+
+                                                    <span className="shrink-0 text-xs text-slate-400">
+                                                        Deal #{deal.id}
+                                                    </span>
+                                                </div>
+
+                                                <div className="mt-0.5 truncate text-xs text-slate-500">
+                                                    {deal.client_name}
+                                                    {deal.client_email && (
+                                                        <> • {deal.client_email}</>
+                                                    )}
+                                                </div>
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <Field label="Invoice date" required>
+                        <input
+                            type="date"
+                            value={invoiceDate}
                             onChange={(event) =>
-                                setNotes(event.target.value)
+                                setInvoiceDate(event.target.value)
                             }
                             disabled={loading}
-                            placeholder="Optional notes for the invoice"
-                            className="mt-1.5 w-full resize-none rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
+                            className={inputClass}
                         />
-                    </div>
+                    </Field>
 
-                    {/* Footer */}
-
-                    <div className="flex justify-end gap-3 border-t border-slate-200 pt-5">
-
-                        <button
-                            type="button"
-                            onClick={onClose}
+                    <Field label="Due date">
+                        <input
+                            type="date"
+                            value={dueDate}
+                            onChange={(event) =>
+                                setDueDate(event.target.value)
+                            }
                             disabled={loading}
-                            className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-                        >
-                            Cancel
-                        </button>
+                            className={inputClass}
+                        />
+                    </Field>
+                </FormGrid>
+            </FormSection>
 
-                        <button
-                            type="submit"
-                            disabled={loading || loadingDeals}
-                            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {loading
-                                ? 'Creating...'
-                                : 'Create Invoice'}
-                        </button>
+            <FormSection title="Customer details">
+                <FormGrid>
+                    <Field label="Customer name" required>
+                        <input
+                            value={customerName}
+                            onChange={(event) =>
+                                setCustomerName(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
 
-                    </div>
+                    <Field label="Company">
+                        <input
+                            value={customerCompany}
+                            onChange={(event) =>
+                                setCustomerCompany(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
 
-                </form>
+                    <Field label="Email">
+                        <input
+                            type="email"
+                            value={customerEmail}
+                            onChange={(event) =>
+                                setCustomerEmail(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
 
-            </div>
+                    <Field label="Phone">
+                        <input
+                            value={customerPhone}
+                            onChange={(event) =>
+                                setCustomerPhone(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
+                </FormGrid>
 
-        </div>
+                <Field label="Address">
+                    <textarea
+                        rows={2}
+                        value={customerAddress}
+                        onChange={(event) =>
+                            setCustomerAddress(event.target.value)
+                        }
+                        disabled={loading}
+                        className={`${inputClass} resize-none`}
+                    />
+                </Field>
+
+                <FormGrid cols={3}>
+                    <Field label="State">
+                        <input
+                            value={customerState}
+                            onChange={(event) =>
+                                setCustomerState(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
+
+                    <Field label="State code">
+                        <input
+                            value={customerStateCode}
+                            onChange={(event) =>
+                                setCustomerStateCode(event.target.value)
+                            }
+                            disabled={loading}
+                            className={inputClass}
+                        />
+                    </Field>
+
+                    <Field label="GSTIN">
+                        <input
+                            value={customerGstin}
+                            onChange={(event) =>
+                                setCustomerGstin(event.target.value)
+                            }
+                            disabled={loading}
+                            className={`${inputClass} uppercase`}
+                        />
+                    </Field>
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title="Line items"
+                action={
+                    <button
+                        type="button"
+                        onClick={addItem}
+                        disabled={loading}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <Plus size={15} />
+                        Add Item
+                    </button>
+                }
+            >
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="w-full min-w-[760px]">
+                        <thead>
+                            <tr>
+                                <th className="text-left">Description</th>
+                                <th className="w-28 text-left">Quantity</th>
+                                <th className="w-44 text-left">Unit price</th>
+                                <th className="w-36 text-left">Discount</th>
+                                <th className="w-32 text-left">GST %</th>
+                                <th className="w-14" />
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {items.map((item, index) => (
+                                <tr key={index}>
+                                    <td>
+                                        <input
+                                            placeholder="Service description"
+                                            value={item.description}
+                                            onChange={(event) =>
+                                                updateItem(
+                                                    index,
+                                                    'description',
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={loading}
+                                            aria-label="Description"
+                                            className={inputClass}
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value={item.quantity}
+                                            onChange={(event) =>
+                                                updateItem(
+                                                    index,
+                                                    'quantity',
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={loading}
+                                            aria-label="Quantity"
+                                            className={inputClass}
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={item.unit_price}
+                                            onChange={(event) =>
+                                                updateItem(
+                                                    index,
+                                                    'unit_price',
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={loading}
+                                            aria-label="Unit price"
+                                            className={inputClass}
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={item.discount}
+                                            onChange={(event) =>
+                                                updateItem(
+                                                    index,
+                                                    'discount',
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={loading}
+                                            aria-label="Discount"
+                                            className={inputClass}
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={item.gst_rate}
+                                            onChange={(event) =>
+                                                updateItem(
+                                                    index,
+                                                    'gst_rate',
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={loading}
+                                            aria-label="GST %"
+                                            className={inputClass}
+                                        />
+                                    </td>
+                                    <td>
+                                        {items.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    removeItem(index)
+                                                }
+                                                disabled={loading}
+                                                className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                                                title="Remove item"
+                                            >
+                                                <Trash2 size={17} />
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </FormSection>
+
+            <Field label="Notes">
+                <textarea
+                    rows={3}
+                    value={notes}
+                    onChange={(event) =>
+                        setNotes(event.target.value)
+                    }
+                    disabled={loading}
+                    placeholder="Optional notes for the invoice"
+                    className={`${inputClass} resize-none`}
+                />
+            </Field>
+        </FormModal>
     )
 }
 

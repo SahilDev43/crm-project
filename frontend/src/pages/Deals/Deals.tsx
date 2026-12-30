@@ -10,7 +10,6 @@ import {
   UserPlus,
   CheckCircle,
   Trash2,
-  X,
 } from 'lucide-react'
 
 import { getCompanies } from '../../api/companies'
@@ -21,6 +20,7 @@ import type { Company } from '../../types/company'
 import type { Deal, DealStatus } from '../../types/deal'
 import type { User } from '../../types/user'
 import Avatar from '../../components/ui/Avatar'
+import ConfirmModal from '../../components/ui/ConfirmModal'
 import EmptyState from '../../components/ui/EmptyState'
 import StatusPill from '../../components/ui/StatusPill'
 import DealModal from './DealModal'
@@ -367,46 +367,16 @@ function Deals() {
       )}
 
       {dealToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-900">Delete Deal</h2>
-
-              <button
-                type="button"
-                onClick={() => setDealToDelete(null)}
-                disabled={deleting}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 text-sm text-slate-600">
-              Delete <span className="font-semibold text-slate-900">{dealToDelete.title}</span>? This action cannot be undone.
-            </div>
-
-            <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-              <button
-                type="button"
-                onClick={() => setDealToDelete(null)}
-                disabled={deleting}
-                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={deleting}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-              >
-                {deleting ? 'Deleting...' : 'Delete Deal'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmModal
+          title="Delete deal?"
+          confirmLabel="Delete Deal"
+          busyLabel="Deleting..."
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onClose={() => setDealToDelete(null)}
+        >
+          <strong>{dealToDelete.title}</strong> will be deleted. This action cannot be undone.
+        </ConfirmModal>
       )}
     </div>
   )

@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { X, KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
+
+import { Field, FormModal, inputClass } from '../../components/ui/FormModal'
 
 import { createCompanyApiKey } from "../../api/companies"
 
@@ -63,106 +65,37 @@ function CompanyApiKeyForm({
     }
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-
-            <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
-
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
-                    <div className="flex items-center gap-3">
-
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600">
-                            <KeyRound size={18} />
-                        </div>
-
-                        <div>
-                            <h2 className="text-lg font-semibold text-slate-900">
-                                Create API Key
-                            </h2>
-
-                            <p className="text-xs text-slate-500">
-                                Generate a new company API key.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-                    >
-                        <X size={18} />
-                    </button>
-
-                </div>
-
-                <form onSubmit={handleSubmit}>
-
-                    <div className="p-6">
-
-                        {error && (
-                            <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                                {error}
-                            </div>
-                        )}
-
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                            API Key Name
-                            <span className="text-red-500"> *</span>
-                        </label>
-
-                        <input
-                            type="text"
-                            value={name}
-                            onChange={(event) =>
-                                setName(event.target.value)
-                            }
-                            required
-                            minLength={2}
-                            maxLength={100}
-                            placeholder="e.g. Production API"
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition-colors focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
-                        />
-
-                        <p className="mt-2 text-xs text-slate-500">
-                            Give this key a name so you know where it is being used.
-                        </p>
-
-                    </div>
-
-                    <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={loading}
-                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {loading && (
-                                <Loader2 size={16} className="animate-spin" />
-                            )}
-                            {loading
-                                ? 'Creating...'
-                                : 'Create API Key'}
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-        </div>
+        <FormModal
+            icon={KeyRound}
+            title="Create API Key"
+            subtitle="Generate a new company API key."
+            size="sm"
+            submitLabel="Create API Key"
+            busyLabel="Creating..."
+            busy={loading}
+            error={error}
+            onSubmit={handleSubmit}
+            onClose={onClose}
+        >
+            <Field
+                label="API key name"
+                required
+                hint="Give this key a name so you know where it is being used."
+            >
+                <input
+                    type="text"
+                    value={name}
+                    onChange={(event) =>
+                        setName(event.target.value)
+                    }
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    placeholder="e.g. Production API"
+                    className={inputClass}
+                />
+            </Field>
+        </FormModal>
     )
 }
 

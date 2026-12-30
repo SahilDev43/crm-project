@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { Calculator } from 'lucide-react'
+
+import { Field, FormGrid, FormModal, inputClass } from '../../components/ui/FormModal'
 
 import { addSalaryStructureComponent } from '../../api/salaryStructures'
 import { getApiErrorMessage } from '../../api/errors'
@@ -125,228 +127,167 @@ function StructureComponentForm({
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
-            <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
-                    <div>
-                        <h2 className="text-lg font-semibold text-slate-900">
-                            Add Structure Component
-                        </h2>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                            Defines a calculation rule — payroll processing
-                            computes the amount.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                        <X size={18} />
-                    </button>
-
+        <FormModal
+            icon={Calculator}
+            title="Add Structure Component"
+            subtitle="Defines a calculation rule — payroll processing computes the amount."
+            submitLabel="Add Component"
+            busyLabel="Adding..."
+            busy={loading}
+            submitDisabled={availableComponents.length === 0}
+            error={error}
+            onSubmit={handleSubmit}
+            onClose={onClose}
+        >
+            {availableComponents.length === 0 ? (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-700">
+                    Every active salary component is already in this
+                    structure. Create a new component or reactivate one
+                    first.
                 </div>
+            ) : (
+                <Field label="Salary component" required>
+                    <select
+                        value={salaryComponentId}
+                        onChange={(event) =>
+                            setSalaryComponentId(event.target.value)
+                        }
+                        className={inputClass}
+                    >
+                        <option value="">Select a component</option>
 
-                <form onSubmit={handleSubmit}>
-
-                    <div className="space-y-4 p-6">
-
-                        {error && (
-                            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                                {error}
-                            </div>
-                        )}
-
-                        {availableComponents.length === 0 ? (
-                            <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                                Every active salary component is already in this
-                                structure. Create a new component or reactivate
-                                one first.
-                            </div>
-                        ) : (
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                    Salary Component *
-                                </label>
-
-                                <select
-                                    value={salaryComponentId}
-                                    onChange={(event) =>
-                                        setSalaryComponentId(event.target.value)
-                                    }
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                >
-                                    <option value="">Select a component</option>
-
-                                    {availableComponents.map((component) => (
-                                        <option
-                                            key={component.id}
-                                            value={component.id}
-                                        >
-                                            {component.name} ({component.code}) —{' '}
-                                            {componentTypeLabel(
-                                                component.component_type,
-                                            )}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-
-                        <div>
-                            <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                Calculation Type *
-                            </label>
-
-                            <select
-                                value={calculationType}
-                                onChange={(event) =>
-                                    setCalculationType(
-                                        Number(event.target.value),
-                                    )
-                                }
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
+                        {availableComponents.map((component) => (
+                            <option
+                                key={component.id}
+                                value={component.id}
                             >
-                                {CALCULATION_TYPE_OPTIONS.map((option) => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {isPercentage && (
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                    Calculation Base *
-                                </label>
-
-                                <select
-                                    value={calculationBase}
-                                    onChange={(event) =>
-                                        setCalculationBase(
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                >
-                                    {CALCULATION_BASE_OPTIONS.map((option) => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-
-                        {needsBaseComponent && (
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                    Base Component *
-                                </label>
-
-                                <select
-                                    value={baseComponentId}
-                                    onChange={(event) =>
-                                        setBaseComponentId(event.target.value)
-                                    }
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                >
-                                    <option value="">Select a component</option>
-
-                                    {baseComponentChoices.map((entry) => (
-                                        <option key={entry.id} value={entry.id}>
-                                            {entry.component?.name} (
-                                            {entry.component?.code})
-                                        </option>
-                                    ))}
-                                </select>
-
-                                {baseComponentChoices.length === 0 && (
-                                    <p className="mt-1 text-xs text-amber-600">
-                                        Add the base component to the structure
-                                        first.
-                                    </p>
+                                {component.name} ({component.code}) —{' '}
+                                {componentTypeLabel(
+                                    component.component_type,
                                 )}
-                            </div>
-                        )}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
 
-                        <div>
-                            <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                {isPercentage
-                                    ? 'Percentage (%) *'
-                                    : 'Amount (₹) *'}
-                            </label>
+            <FormGrid>
+                <Field label="Calculation type" required>
+                    <select
+                        value={calculationType}
+                        onChange={(event) =>
+                            setCalculationType(
+                                Number(event.target.value),
+                            )
+                        }
+                        className={inputClass}
+                    >
+                        {CALCULATION_TYPE_OPTIONS.map((option) => (
+                            <option
+                                key={option.value}
+                                value={option.value}
+                            >
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
 
-                            <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={value}
-                                onChange={(event) =>
-                                    setValue(event.target.value)
-                                }
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
-                                placeholder={
-                                    isPercentage ? 'e.g. 40' : 'e.g. 15000.00'
-                                }
-                            />
-                        </div>
+                <Field
+                    label={isPercentage ? 'Percentage (%)' : 'Amount (₹)'}
+                    required
+                >
+                    <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={value}
+                        onChange={(event) =>
+                            setValue(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder={
+                            isPercentage ? 'e.g. 40' : 'e.g. 15000.00'
+                        }
+                    />
+                </Field>
+            </FormGrid>
 
-                        <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
-                            <input
-                                type="checkbox"
-                                checked={isActive}
-                                onChange={(event) =>
-                                    setIsActive(event.target.checked)
-                                }
-                                className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
-                            />
-                            Active
-                        </label>
+            {isPercentage && (
+                <Field label="Calculation base" required>
+                    <select
+                        value={calculationBase}
+                        onChange={(event) =>
+                            setCalculationBase(
+                                Number(event.target.value),
+                            )
+                        }
+                        className={inputClass}
+                    >
+                        {CALCULATION_BASE_OPTIONS.map((option) => (
+                            <option
+                                key={option.value}
+                                value={option.value}
+                            >
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
 
-                    </div>
+            {needsBaseComponent && (
+                <Field
+                    label="Base component"
+                    required
+                    hint={
+                        baseComponentChoices.length === 0 && (
+                            <span className="text-amber-600">
+                                Add the base component to the structure
+                                first.
+                            </span>
+                        )
+                    }
+                >
+                    <select
+                        value={baseComponentId}
+                        onChange={(event) =>
+                            setBaseComponentId(event.target.value)
+                        }
+                        className={inputClass}
+                    >
+                        <option value="">Select a component</option>
 
-                    <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+                        {baseComponentChoices.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                                {entry.component?.name} (
+                                {entry.component?.code})
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
 
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={loading}
-                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                            Cancel
-                        </button>
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3.5 py-3">
+                <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(event) =>
+                        setIsActive(event.target.checked)
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                />
 
-                        <button
-                            type="submit"
-                            disabled={
-                                loading || availableComponents.length === 0
-                            }
-                            className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {loading ? 'Adding...' : 'Add Component'}
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-        </div>
+                <span>
+                    <span className="block text-sm font-medium text-slate-800">
+                        Active
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                        Inactive rules are skipped when payroll is processed.
+                    </span>
+                </span>
+            </label>
+        </FormModal>
     )
 }
 

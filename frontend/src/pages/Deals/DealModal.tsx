@@ -42,6 +42,14 @@ import {
   DetailText,
   DetailTile,
 } from '../../components/ui/DetailModal'
+import {
+  buttonPrimary,
+  Field as FormField,
+  FormError,
+  FormGrid,
+  FormSection,
+  inputClass as formInputClass,
+} from '../../components/ui/FormModal'
 import StatusPill from '../../components/ui/StatusPill'
 import { timeAgo } from '../../lib/format'
 import { dealStatusTone } from './dealDisplay'
@@ -209,89 +217,104 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
           <div className="grid min-h-0 flex-1 lg:grid-cols-[1.2fr_.8fr]">
 
             <div className={mode === 'view' ? 'overflow-y-auto bg-slate-50/60 p-6' : 'overflow-y-auto p-6'}>
-              {error && <div className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>}
+              {error && (mode === 'view'
+                ? <div className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>
+                : <div className="mb-5"><FormError>{error}</FormError></div>
+              )}
 
               {mode === 'edit' ? (
-                <form onSubmit={submitEdit} className="grid gap-4 md:grid-cols-2">
-                  <Field label="Title">
-                    <input required value={form.title ?? ''} onChange={(event) => setText('title', event.target.value)} className={inputClass} />
-                  </Field>
+                <form onSubmit={submitEdit} className="space-y-5">
+                  <FormSection title="Deal">
+                    <FormGrid>
+                      <FormField label="Title" required>
+                        <input required value={form.title ?? ''} onChange={(event) => setText('title', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Client Name">
-                    <input required value={form.client_name ?? ''} onChange={(event) => setText('client_name', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Client name" required>
+                        <input required value={form.client_name ?? ''} onChange={(event) => setText('client_name', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Company">
-                    <select value={form.company_id ?? ''} onChange={(event) => setNumber('company_id', event.target.value)} className={inputClass}>
-                      {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-                    </select>
-                  </Field>
+                      <FormField label="Company">
+                        <select value={form.company_id ?? ''} onChange={(event) => setNumber('company_id', event.target.value)} className={formInputClass}>
+                          {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+                        </select>
+                      </FormField>
 
-                  <Field label="Budget">
-                    <input value={form.budget ?? ''} onChange={(event) => setText('budget', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Budget">
+                        <input value={form.budget ?? ''} onChange={(event) => setText('budget', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Client Email">
-                    <input type="email" value={form.client_email ?? ''} onChange={(event) => setText('client_email', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Project type">
+                        <select value={form.project_type_id ?? ''} onChange={(event) => setNumber('project_type_id', event.target.value)} className={formInputClass}>
+                          <option value="">Not specified</option>
+                          {projectTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                      </FormField>
 
-                  <Field label="Client Phone">
-                    <input value={form.client_phone ?? ''} onChange={(event) => setText('client_phone', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Platform">
+                        <select value={form.platform_id ?? ''} onChange={(event) => setNumber('platform_id', event.target.value)} className={formInputClass}>
+                          <option value="">Not specified</option>
+                          {platforms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                      </FormField>
+                    </FormGrid>
+                  </FormSection>
 
-                  <Field label="Project Type">
-                    <select value={form.project_type_id ?? ''} onChange={(event) => setNumber('project_type_id', event.target.value)} className={inputClass}>
-                      <option value="">Not specified</option>
-                      {projectTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                  </Field>
+                  <FormSection title="Contact">
+                    <FormGrid>
+                      <FormField label="Client email">
+                        <input type="email" value={form.client_email ?? ''} onChange={(event) => setText('client_email', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Platform">
-                    <select value={form.platform_id ?? ''} onChange={(event) => setNumber('platform_id', event.target.value)} className={inputClass}>
-                      <option value="">Not specified</option>
-                      {platforms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                  </Field>
+                      <FormField label="Client phone">
+                        <input value={form.client_phone ?? ''} onChange={(event) => setText('client_phone', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Contact Email">
-                    <input type="email" value={form.contact_email ?? ''} onChange={(event) => setText('contact_email', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Contact email">
+                        <input type="email" value={form.contact_email ?? ''} onChange={(event) => setText('contact_email', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="Contact Phone">
-                    <input value={form.contact_phone ?? ''} onChange={(event) => setText('contact_phone', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="Contact phone">
+                        <input value={form.contact_phone ?? ''} onChange={(event) => setText('contact_phone', event.target.value)} className={formInputClass} />
+                      </FormField>
+                    </FormGrid>
+                  </FormSection>
 
-                  <Field label="Meeting Time">
-                    <input value={form.meeting_time ?? ''} onChange={(event) => setText('meeting_time', event.target.value)} className={inputClass} />
-                  </Field>
+                  <FormSection title="More">
+                    <FormGrid>
+                      <FormField label="Meeting time">
+                        <input value={form.meeting_time ?? ''} onChange={(event) => setText('meeting_time', event.target.value)} className={formInputClass} />
+                      </FormField>
 
-                  <Field label="URL">
-                    <input value={form.url ?? ''} onChange={(event) => setText('url', event.target.value)} className={inputClass} />
-                  </Field>
+                      <FormField label="URL">
+                        <input value={form.url ?? ''} onChange={(event) => setText('url', event.target.value)} className={formInputClass} />
+                      </FormField>
+                    </FormGrid>
 
-                  <div className="md:col-span-2">
-                    <Field label="Job Description">
-                      <textarea rows={4} value={form.job_description ?? ''} onChange={(event) => setText('job_description', event.target.value)} className={inputClass} />
-                    </Field>
-                  </div>
+                    <FormField label="Job description">
+                      <textarea rows={4} value={form.job_description ?? ''} onChange={(event) => setText('job_description', event.target.value)} className={formInputClass} />
+                    </FormField>
+                  </FormSection>
 
-                  <div className="md:col-span-2 flex justify-end">
-                    <button disabled={saving} className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">
+                  {/* ml-auto, not justify-end: global CSS styles ".border-t.justify-end" as a popup footer bar. */}
+                  <div className="flex border-t border-slate-200 pt-4">
+                    <button disabled={saving} className={`${buttonPrimary} ml-auto`}>
                       <Save size={16} />
                       {saving ? 'Saving...' : 'Save Deal'}
                     </button>
                   </div>
                 </form>
               ) : mode === 'assign' ? (
-                <form onSubmit={submitAssignment} className="max-w-md space-y-4">
-                  <Field label="Assign to">
-                    <select required value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className={inputClass}>
+                <form onSubmit={submitAssignment} className="max-w-md space-y-5">
+                  <FormField label="Assign to" required>
+                    <select required value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className={formInputClass}>
                       <option value="">Select user</option>
                       {users.filter((user) => user.is_active).map((user) => <option key={user.id} value={user.id}>{user.first_name} {user.last_name}</option>)}
                     </select>
-                  </Field>
+                  </FormField>
 
-                  <button disabled={saving} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">
+                  <button disabled={saving} className={buttonPrimary}>
+                    <UserPlus size={16} />
                     {saving ? 'Assigning...' : 'Assign Deal'}
                   </button>
                 </form>
