@@ -1,6 +1,8 @@
 from sqlalchemy import func, select
 
 from app.db.base_repository import BaseRepository
+from app.modules.companies.model import Company
+from app.modules.roles.company_access_model import RoleCompanyAccess
 from app.modules.roles.model import Role
 from app.modules.users.model import User
 
@@ -43,3 +45,25 @@ class RoleRepository(BaseRepository):
 
     async def delete(self, role: Role) -> None:
         await self.db.delete(role)
+
+    async def get_companies(self) -> list[Company]:
+        result = await self.db.execute(
+            select(Company)
+            .where(Company.is_deleted.is_(False))
+            .order_by(Company.name)
+        )
+        return list(result.scalars().all())
+
+    async def get_company_access(self, role_id: int) -> list[RoleCompanyAccess]:
+        result = await self.db.execute(
+            select(RoleCompanyAccess).where(
+                RoleCompanyAccess.role_id == role_id
+            )
+        )
+        return list(result.scalars().all())
+
+    async def add_company_access(self, row: RoleCompanyAccess) -> None:
+        self.db.add(row)
+
+    async def remove_company_access(self, row: RoleCompanyAccess) -> None:
+        await self.db.delete(row)

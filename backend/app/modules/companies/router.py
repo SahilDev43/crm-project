@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, Query, status, File, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, status, File, UploadFile
+
+from app.common.access import DataScope, get_data_scope
+from app.common.exceptions import CompanyNotFoundError, PermissionDeniedError
 
 from app.modules.companies.dependencies import get_company_service
 from app.modules.companies.schema import (
@@ -19,9 +22,53 @@ from app.modules.companies.api_key_schema import (
     CompanyApiKeyCreatedResponse,
 )
 
+async def company_in_scope(
+    request: Request,
+    scope: DataScope = Depends(get_data_scope),
+) -> None:
+    """Keep users inside the companies they may reach.
+
+    Applied to every route below.  Reading a company's basic record is
+    open for the user's own company and the companies their role works
+    on; everything else (editing, logo, API keys) is for the user's own
+    company only.  Other companies are answered as if they did not exist.
+    """
+    company_id = request.path_params.get("company_id")
+
+    if company_id is None:
+        return
+
+    if not str(company_id).isdigit():
+        raise CompanyNotFoundError()
+
+    company_id = int(company_id)
+
+    is_plain_read = (
+        request.method == "GET"
+        and request.url.path.rstrip("/").endswith(f"/companies/{company_id}")
+    )
+
+    visible = scope.visible_company_ids()
+
+    if is_plain_read and (visible is None or company_id in visible):
+        return
+
+    if not scope.allows_company(company_id):
+        raise CompanyNotFoundError()
+
+
+async def all_companies_only(
+    scope: DataScope = Depends(get_data_scope),
+) -> None:
+    """Creating and deleting companies is for users who manage them all."""
+    if not scope.all_companies:
+        raise PermissionDeniedError()
+
+
 router = APIRouter(
     prefix="/companies",
     tags=["Companies"],
+    dependencies=[Depends(company_in_scope)],
 )
 
 @router.post(
@@ -29,7 +76,8 @@ router = APIRouter(
     response_model=CompanyResponse,
     status_code=status.HTTP_201_CREATED,
     dependencies=[
-        Depends(require_permission("companies.create"))
+        Depends(require_permission("companies.create")),
+        Depends(all_companies_only),
     ]
 )
 async def create_company(
@@ -60,12 +108,14 @@ async def list_companies(
         ge=1,
         le=100,
     ),
-    service: CompanyService = Depends(get_company_service)
+    service: CompanyService = Depends(get_company_service),
+    scope: DataScope = Depends(get_data_scope),
 ):
     return await service.get_companies(
         search=search,
         page=page,
         page_size=page_size,
+        company_ids=scope.visible_company_ids(),
     )
 
 @router.get(
@@ -104,7 +154,8 @@ async def update_company(
     "/{company_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[
-        Depends(require_permission("companies.delete"))
+        Depends(require_permission("companies.delete")),
+        Depends(all_companies_only),
     ],
 )
 async def delete_company(

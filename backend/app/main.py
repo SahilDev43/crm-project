@@ -16,7 +16,8 @@ from app.common.exceptions import AppException
 from app.core.config import settings
 from app.core.cors import PathAwareCORSMiddleware
 from app.core.logging import configure_logging
-from app.core.jwt import get_current_user
+from app.common.access import ALL_COMPANIES
+from app.modules.permissions.dependencies import require_permission
 from app.core.scheduler import shutdown_scheduler, start_scheduler
 from app.db.health import check_database
 
@@ -53,7 +54,9 @@ app = FastAPI(
 
 # The assistant answers from live CRM data (leads, deals, invoices,
 # salaries), so it must never be reachable without a logged-in user.
-@app.get("/ask-ai", dependencies=[Depends(get_current_user)])
+# It also answers across all companies, so it is limited to users who are
+# allowed to see every company's data.
+@app.get("/ask-ai", dependencies=[Depends(require_permission(ALL_COMPANIES))])
 async def ask(question: str):
 
     try:

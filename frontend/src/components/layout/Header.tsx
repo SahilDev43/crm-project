@@ -9,6 +9,7 @@ const pageTrail: Record<string, [string, string]> = {
     companies: ["Sales", "Companies"],
     leads: ["Sales", "Leads"],
     deals: ["Sales", "Deals"],
+    "lead-assignment": ["Sales", "Lead Assignment"],
     invoices: ["Sales", "Invoices"],
     reports: ["Sales", "Reports"],
     attendance: ["People", "Attendance"],

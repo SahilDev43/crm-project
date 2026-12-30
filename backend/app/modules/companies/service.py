@@ -57,12 +57,14 @@ class CompanyService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        company_ids: set[int] | None = None,
     ):
 
         items, total = await self.repo.get_all(
             search=search,
             page=page,
             page_size=page_size,
+            company_ids=company_ids,
         )
 
         total_pages = (

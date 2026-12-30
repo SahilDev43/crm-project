@@ -46,8 +46,9 @@ export function AuthProvider({
 
   const isAuthenticated = user !== null
 
-  const hasPermission = (permission: string): boolean =>
-    user?.permissions?.includes(permission) ?? false
+  const hasPermission = (permission: string): boolean => {
+    return (user?.permissions ?? []).includes(permission)
+  }
 
   useEffect(() => {
     const loadCurrentUser = async () => {

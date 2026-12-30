@@ -22,6 +22,8 @@ import {
 import {
   addDealComment,
   assignDeal,
+  getAssignableUsers,
+  type DealAssignableUser,
   getDeal,
   getDealFeed,
   getDealPlatforms,
@@ -82,6 +84,8 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
   const [comment, setComment] = useState('')
   const [form, setForm] = useState<DealUpdate>({})
   const [assignedTo, setAssignedTo] = useState('')
+  // Only people whose role works on this deal's company can take it.
+  const [assignable, setAssignable] = useState<DealAssignableUser[]>([])
   const [statusId, setStatusId] = useState('')
 
   const load = async () => {
@@ -111,6 +115,9 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
         meeting_time: dealData.meeting_time,
       })
       setAssignedTo(dealData.assigned_to?.toString() ?? '')
+      if (mode === 'assign') {
+        setAssignable(await getAssignableUsers(dealData.company_id))
+      }
       setStatusId(dealData.deal_status_id.toString())
     } catch (error: any) {
       setError(error.response?.data?.detail || 'Unable to load deal details.')
@@ -314,7 +321,7 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
                   <FormField label="Assign to" required>
                     <select required value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className={formInputClass}>
                       <option value="">Select user</option>
-                      {users.filter((user) => user.is_active).map((user) => <option key={user.id} value={user.id}>{user.first_name} {user.last_name}</option>)}
+                      {assignable.map((user) => <option key={user.id} value={user.id}>{user.first_name} {user.last_name}</option>)}
                     </select>
                   </FormField>
 

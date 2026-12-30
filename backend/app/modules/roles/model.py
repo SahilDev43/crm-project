@@ -30,3 +30,12 @@ class Role(Base, TimestampMixin):
         back_populates="role",
         cascade="all, delete-orphan"
     )
+
+    # Loaded together with the role: every request needs it to decide
+    # which companies' leads and deals the user may see.
+    company_access = relationship(
+        "RoleCompanyAccess",
+        back_populates="role",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )

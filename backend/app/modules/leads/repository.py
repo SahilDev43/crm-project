@@ -33,8 +33,13 @@ class LeadRepository(BaseRepository):
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
+        company_ids: set[int] | None = None,
     ) -> tuple[list[Lead], int]:
         filters = [Lead.is_deleted.is_(False)]
+
+        # Companies the caller may see; ``None`` means every company.
+        if company_ids is not None:
+            filters.append(Lead.company_id.in_(company_ids))
 
         if company_id is not None:
             filters.append(Lead.company_id == company_id)

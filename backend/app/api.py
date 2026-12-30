@@ -14,6 +14,9 @@ from app.modules.leads.public_router import (
     router as public_leads_router,
 )
 from app.modules.deals.router import router as deals_router
+from app.modules.lead_assignments.router import (
+    router as lead_assignments_router,
+)
 from app.modules.teams.router import router as teams_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.salary_components.router import router as salary_component_router
@@ -38,6 +41,7 @@ api_router.include_router(companies_router)
 api_router.include_router(leads_router)
 api_router.include_router(public_leads_router)
 api_router.include_router(deals_router)
+api_router.include_router(lead_assignments_router)
 api_router.include_router(teams_router)
 api_router.include_router(attendance_router)
 api_router.include_router(salary_component_router)

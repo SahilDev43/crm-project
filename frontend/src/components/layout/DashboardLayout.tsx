@@ -3,8 +3,15 @@ import { Outlet } from "react-router-dom"
 import Sidebar from "./Sidebar"
 import Header from "./Header"
 import ChatWidget from "../ChatWidget"
+import { useAuth } from "../../auth/AuthContext"
 
 function DashboardLayout() {
+    const { hasPermission } = useAuth()
+
+    // The assistant answers from every company's data, so it is offered
+    // only to users who are allowed to see all companies.
+    const showAssistant = hasPermission("companies.view_all")
+
     return (
         <div className="app-shell flex h-screen overflow-hidden">
 
@@ -22,7 +29,7 @@ function DashboardLayout() {
 
             </div>
 
-            <ChatWidget />
+            {showAssistant && <ChatWidget />}
 
         </div>
     )

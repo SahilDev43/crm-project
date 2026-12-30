@@ -524,3 +524,27 @@ class SalaryStructureComponentInUseError(AppException):
         "Another component in this structure is calculated from this one. "
         "Remove that component first."
     )
+
+
+class DealAssigneeNoAccessError(AppException):
+    """Raised when a deal is assigned to a user who could not see it."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "This user's role has no access to this company's deals. Give the role access first."
+
+
+class DealAlreadyAssignedError(AppException):
+    """Raised when accepting a deal that someone else already holds."""
+
+    status_code = status.HTTP_409_CONFLICT
+    detail = "This deal is already assigned to someone else"
+
+
+class LeadAssignmentRuleNotFoundError(AppException):
+    status_code = status.HTTP_404_NOT_FOUND
+    detail = "Lead assignment rule not found"
+
+
+class LeadAssignmentTimeError(AppException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Start time and end time cannot be the same"

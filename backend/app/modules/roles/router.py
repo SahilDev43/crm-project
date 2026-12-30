@@ -2,7 +2,13 @@ from fastapi import APIRouter, Depends, status
 
 from app.modules.permissions.dependencies import require_permission
 from app.modules.roles.dependencies import get_role_service
-from app.modules.roles.schema import RoleCreate, RoleResponse, RoleUpdate
+from app.modules.roles.schema import (
+    RoleCompanyAccessRow,
+    RoleCompanyAccessUpdate,
+    RoleCreate,
+    RoleResponse,
+    RoleUpdate,
+)
 from app.modules.roles.service import RoleService
 
 
@@ -82,3 +88,33 @@ async def delete_role(
     service: RoleService = Depends(get_role_service)
 ):
     await service.delete_role(role_id)
+
+
+@router.get(
+    "/{role_id}/company-access",
+    response_model=list[RoleCompanyAccessRow],
+    dependencies=[
+        Depends(require_permission("roles.view"))
+    ],
+)
+async def get_role_company_access(
+    role_id: int,
+    service: RoleService = Depends(get_role_service),
+):
+    """Which companies' leads and deals this role can see."""
+    return await service.get_company_access(role_id)
+
+
+@router.put(
+    "/{role_id}/company-access",
+    response_model=list[RoleCompanyAccessRow],
+    dependencies=[
+        Depends(require_permission("permissions.assign"))
+    ],
+)
+async def set_role_company_access(
+    role_id: int,
+    data: RoleCompanyAccessUpdate,
+    service: RoleService = Depends(get_role_service),
+):
+    return await service.set_company_access(role_id, data.items)

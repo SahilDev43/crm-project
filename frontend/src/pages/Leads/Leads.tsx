@@ -177,7 +177,7 @@ function Leads() {
             className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
           />
         </label>
-        {canViewCompanies && (
+        {companies.length > 1 && (
           <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
             <option value="">All companies</option>
             {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}

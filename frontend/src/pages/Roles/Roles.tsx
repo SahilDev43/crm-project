@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Eye, Pencil, Trash2, ShieldCheck, UserCog } from 'lucide-react'
+import { Plus, Eye, Pencil, Trash2, ShieldCheck, UserCog, Building2 } from 'lucide-react'
 
 import {
     getRoles,
@@ -14,6 +14,7 @@ import RoleView from './RoleView'
 import RoleEdit from './RoleEdit'
 import RoleDelete from './RoleDelete'
 import RolePermissions from './RolePermissions'
+import RoleCompanyAccess from './RoleCompanyAccess'
 import { useAuth } from '../../auth/AuthContext'
 
 function Roles() {
@@ -29,6 +30,8 @@ function Roles() {
     const [error, setError] = useState('')
 
     const [showCreate, setShowCreate] = useState(false)
+    const [accessRoleId, setAccessRoleId] =
+        useState<number | null>(null)
     const [viewRoleId, setViewRoleId] =
         useState<number | null>(null)
     const [editRoleId, setEditRoleId] =
@@ -212,6 +215,17 @@ function Roles() {
                                                   </button>
                                                 )}
 
+                                                {canAssign && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setAccessRoleId(role.id)}
+                                                      title="Company Access"
+                                                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                                                  >
+                                                      <Building2 size={16} />
+                                                  </button>
+                                                )}
+
                                                 {canDelete && (
                                                   <button
                                                       type="button"
@@ -283,6 +297,18 @@ function Roles() {
                         setError('')
                     }}
                     onConfirm={handleDelete}
+                />
+            )}
+
+            {accessRoleId !== null && (
+                <RoleCompanyAccess
+                    roleId={accessRoleId}
+                    roleName={
+                        roles.find(
+                            (role) => role.id === accessRoleId
+                        )?.name ?? 'Role'
+                    }
+                    onClose={() => setAccessRoleId(null)}
                 />
             )}
 

@@ -1,4 +1,8 @@
+from app.common.scope import DataScope, can_be_assigned_deals
+from app.modules.roles.company_access_model import DealAccess
 from app.common.exceptions import (
+    DealAssigneeNoAccessError,
+    DealAlreadyAssignedError,
     DealNotFoundError,
     DealHasInvoicesError,
     DealCompanyChangeNotAllowedError,
@@ -53,11 +57,44 @@ class DealService:
         self.deal_status_repo = deal_status_repo
         self.user_repo = user_repo
 
+    async def _get_deal(
+        self,
+        deal_id: int,
+        scope: DataScope | None = None,
+    ) -> Deal:
+        """Load a deal the caller is allowed to reach.
+
+        A deal of another company, or one not assigned to a user who may
+        only see their own deals, is reported as missing.
+        """
+        deal = await self.repo.get_by_id(deal_id)
+
+        if not deal or (scope and not scope.allows_deal(deal)):
+            raise DealNotFoundError()
+
+        return deal
+
     async def create_deal(
         self,
         data: DealCreate,
         current_user_id: int,
+        scope: DataScope | None = None,
     ) -> Deal:
+
+        if scope:
+            # Deals can only be created for companies the role works on.
+            if not scope.allows_new_deal(data.company_id):
+                raise CompanyNotFoundError()
+
+            # Someone who sees only their own deals would lose sight of a
+            # deal they create unless it is assigned to them.
+            if (
+                scope.deal_access(data.company_id) == DealAccess.ASSIGNED
+                and data.assigned_to is None
+            ):
+                data = data.model_copy(
+                    update={"assigned_to": current_user_id}
+                )
 
         # Validate company
         company = await self.company_repo.get_by_id(
@@ -120,6 +157,15 @@ class DealService:
             data.status_meeting_by_user_id,
         ):
             await self._validate_user(user_id)
+
+        # The assignee must be someone who can open this company's deals.
+        if data.assigned_to is not None:
+            assignee = await self.user_repo.get_by_id(data.assigned_to)
+
+            if not assignee or not can_be_assigned_deals(
+                assignee, data.company_id
+            ):
+                raise DealAssigneeNoAccessError()
 
         deal = Deal(
             title=data.title,
@@ -242,7 +288,10 @@ class DealService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
+        scope: DataScope | None = None,
+        unassigned: bool = False,
     ):
+
 
         deals, total = await self.repo.get_all(
             company_id=company_id,
@@ -252,7 +301,9 @@ class DealService:
             assigned_to=assigned_to,
             search=search,
             page=page,
-            page_size=page_size
+            page_size=page_size,
+            scope=scope,
+            unassigned=unassigned,
         )
 
         total_pages = math.ceil(total / page_size) if total else 0
@@ -274,10 +325,12 @@ class DealService:
     async def get_platforms(self):
         return await self.platform_repo.get_all()
 
-    async def get_feed(self, deal_id: int) -> list[dict]:
-        deal = await self.repo.get_by_id(deal_id)
-        if not deal:
-            raise DealNotFoundError()
+    async def get_feed(
+        self,
+        deal_id: int,
+        scope: DataScope | None = None,
+    ) -> list[dict]:
+        await self._get_deal(deal_id, scope)
 
         entries = await self.feed_repo.get_for_subject("deal", deal_id)
         return [
@@ -303,10 +356,9 @@ class DealService:
         deal_id: int,
         content: str,
         current_user_id: int,
+        scope: DataScope | None = None,
     ) -> None:
-        deal = await self.repo.get_by_id(deal_id)
-        if not deal:
-            raise DealNotFoundError()
+        await self._get_deal(deal_id, scope)
 
         async with self.uow:
             await self._add_feed_entry(
@@ -319,30 +371,29 @@ class DealService:
     async def get_deal(
         self,
         deal_id: int,
+        scope: DataScope | None = None,
     ) -> Deal:
 
-        deal = await self.repo.get_by_id(
-            deal_id
-        )
-
-        if not deal:
-            raise DealNotFoundError()
-
-        return deal
+        return await self._get_deal(deal_id, scope)
 
     async def update_deal(
         self,
         deal_id: int,
         data: DealUpdate,
         current_user_id: int,
+        scope: DataScope | None = None,
     ) -> Deal:
 
-        deal = await self.repo.get_by_id(
-            deal_id
-        )
+        deal = await self._get_deal(deal_id, scope)
 
-        if not deal:
-            raise DealNotFoundError()
+        # Moving a deal to a company the user cannot reach is not allowed.
+        if (
+            scope
+            and data.company_id is not None
+            and data.company_id != deal.company_id
+            and not scope.allows_new_deal(data.company_id)
+        ):
+            raise CompanyNotFoundError()
 
         update_data = data.model_dump(
             exclude_unset=True
@@ -474,18 +525,21 @@ class DealService:
         self,
         deal_id: int,
         assigned_to: int,
-        current_user_id: int
+        current_user_id: int,
+        scope: DataScope | None = None,
     ) -> Deal:
 
-        deal = await self.repo.get_by_id(deal_id)
-
-        if not deal:
-            raise DealNotFoundError()
+        deal = await self._get_deal(deal_id, scope)
 
         user = await self.user_repo.get_by_id(assigned_to)
 
         if not user:
             raise UserNotFoundError()
+
+        # A deal handed to someone whose role has no access to this
+        # company's deals would simply vanish from everyone's work list.
+        if not can_be_assigned_deals(user, deal.company_id):
+            raise DealAssigneeNoAccessError()
 
         if not user.is_active:
             raise UserInactiveError()
@@ -516,17 +570,69 @@ class DealService:
 
         return deal
 
+    async def accept_deal(
+        self,
+        deal_id: int,
+        current_user_id: int,
+        scope: DataScope | None = None,
+    ) -> Deal:
+        """Pick an unassigned deal out of the queue for yourself."""
+
+        deal = await self._get_deal(deal_id, scope)
+
+        if deal.assigned_to == current_user_id:
+            return deal
+
+        if deal.assigned_to is not None:
+            raise DealAlreadyAssignedError()
+
+        async with self.uow:
+            claimed = await self.repo.claim(deal.id, current_user_id)
+
+            if not claimed:
+                # Someone else accepted it a moment earlier.
+                raise DealAlreadyAssignedError()
+
+            await self._add_feed_entry(
+                deal_id=deal.id,
+                user_id=current_user_id,
+                event_type="accepted",
+                content="accepted this deal",
+                metadata_json={"assigned_to": current_user_id},
+            )
+
+        await self.repo.refresh(deal)
+
+        return deal
+
+    async def get_assignable_users(
+        self,
+        company_id: int,
+    ) -> list[dict]:
+        """Active users whose role can work on this company's deals."""
+
+        users = await self.user_repo.get_active_with_roles()
+
+        return [
+            {
+                "id": user.id,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "email": user.email,
+            }
+            for user in users
+            if can_be_assigned_deals(user, company_id)
+        ]
+
     async def update_deal_status(
         self,
         deal_id: int,
         deal_status_id: int,
-        current_user_id: int
+        current_user_id: int,
+        scope: DataScope | None = None,
     ) -> Deal:
 
-        deal = await self.repo.get_by_id(deal_id)
-
-        if not deal:
-            raise DealNotFoundError()
+        deal = await self._get_deal(deal_id, scope)
 
         old_status = await self.deal_status_repo.get_by_id(
             deal.deal_status_id
@@ -566,14 +672,10 @@ class DealService:
     async def delete_deal(
         self,
         deal_id: int,
+        scope: DataScope | None = None,
     ) -> None:
 
-        deal = await self.repo.get_by_id(
-            deal_id
-        )
-
-        if not deal:
-            raise DealNotFoundError()
+        deal = await self._get_deal(deal_id, scope)
 
         if await self.repo.has_invoices(deal_id):
             raise DealHasInvoicesError()

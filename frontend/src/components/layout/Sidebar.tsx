@@ -16,6 +16,7 @@ import {
     ChevronDown,
     BarChart3,
     Zap,
+    CalendarClock,
     type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -74,6 +75,12 @@ const sections: NavSection[] = [
                 path: '/deals',
                 icon: Handshake,
                 permission: 'deals.view',
+            },
+            {
+                name: 'Lead Assignment',
+                path: '/lead-assignment',
+                icon: CalendarClock,
+                permission: 'lead_assignments.view',
             },
             {
                 name: 'Invoices',

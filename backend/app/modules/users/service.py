@@ -1,3 +1,4 @@
+from app.common.scope import DataScope
 import math
 
 from app.common.exceptions import (
@@ -26,7 +27,28 @@ class UserService:
         self.company_repo = company_repo
         self.storage = storage
 
-    async def create_user(self, data: UserCreate) -> User:
+    async def _get_user(
+        self,
+        user_id: int,
+        scope: DataScope | None = None,
+    ) -> User:
+        """Load a user the caller may reach (same company unless they
+        can see every company); others are reported as missing."""
+        user = await self.repo.get_by_id(user_id)
+
+        if not user or (scope and not scope.allows_company(user.company_id)):
+            raise UserNotFoundError()
+
+        return user
+
+    async def create_user(
+        self,
+        data: UserCreate,
+        scope: DataScope | None = None,
+    ) -> User:
+
+        if scope and not scope.allows_company(data.company_id):
+            raise CompanyNotFoundError()
 
         existing = await self.repo.get_by_email(data.email)
 
@@ -81,12 +103,14 @@ class UserService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        scope: DataScope | None = None,
     ):
 
         items, total = await self.repo.get_all(
             search=search,
             page=page,
             page_size=page_size,
+            company_id=scope.company_id if scope else None,
         )
 
         total_pages = (
@@ -117,14 +141,20 @@ class UserService:
             user_id: int,
             data: UserUpdate,
             current_user_id: int | None = None,
+            scope: DataScope | None = None,
     ) -> User:
 
-        user = await self.repo.get_by_id(user_id)
-
-        if not user:
-            raise UserNotFoundError()
+        user = await self._get_user(user_id, scope)
 
         update_data = data.model_dump(exclude_unset=True)
+
+        # Only someone who can see every company may move a user to another.
+        if (
+            scope
+            and "company_id" in update_data
+            and not scope.allows_company(update_data["company_id"])
+        ):
+            raise CompanyNotFoundError()
 
         # Deactivating yourself would lock you out with no way back in.
         if (

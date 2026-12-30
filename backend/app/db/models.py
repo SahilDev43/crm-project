@@ -1,5 +1,10 @@
 from app.modules.users.model import User
 from app.modules.roles.model import Role
+from app.modules.roles.company_access_model import RoleCompanyAccess
+from app.modules.lead_assignments.model import (
+    LeadAssignmentRule,
+    LeadAssignmentSetting,
+)
 from app.modules.permissions.model import Permission
 from app.modules.role_permissions.model import RolePermission
 from app.modules.companies.model import Company
@@ -23,4 +28,4 @@ from app.modules.invoices.model import Invoice
 from app.modules.invoices.item_model import InvoiceItem
 from app.modules.invoices.payment_model import InvoicePayment
 
-__all__ = ["User", "Role", "Permission", "RolePermission", "Company", "CompanyApiKey", "ProjectType", "DealPlatform", "DealStatus", "Deal", "ActivityFeed", "Team", "TeamMember", "Attendance", "AttendanceSession", "SalaryComponent", "SalaryStructureComponent", "SalaryStructure", "EmployeeSalary", "Payroll", "PayrollItem", "Invoice", "InvoiceItem", "InvoicePayment"]
+__all__ = ["User", "Role", "RoleCompanyAccess", "LeadAssignmentRule", "LeadAssignmentSetting", "Permission", "RolePermission", "Company", "CompanyApiKey", "ProjectType", "DealPlatform", "DealStatus", "Deal", "ActivityFeed", "Team", "TeamMember", "Attendance", "AttendanceSession", "SalaryComponent", "SalaryStructureComponent", "SalaryStructure", "EmployeeSalary", "Payroll", "PayrollItem", "Invoice", "InvoiceItem", "InvoicePayment"]

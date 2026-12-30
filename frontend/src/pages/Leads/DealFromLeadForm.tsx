@@ -5,14 +5,14 @@ import { Field, FormGrid, FormModal, FormSection, inputClass } from '../../compo
 
 import {
   createDeal,
+  getAssignableUsers,
+  type DealAssignableUser,
   getDealPlatforms,
   getDealProjectTypes,
   getDealStatuses,
 } from '../../api/deals'
-import { getUsers } from '../../api/users'
 import type { DealCreate, DealMasterData, DealStatus } from '../../types/deal'
 import type { Lead } from '../../types/lead'
-import type { User } from '../../types/user'
 
 interface DealFromLeadFormProps {
   lead: Lead
@@ -40,7 +40,7 @@ function DealFromLeadForm({ lead, companyName, onClose, onSuccess }: DealFromLea
   const [assignedTo, setAssignedTo] = useState('')
   const [contactEmail, setContactEmail] = useState(lead.email ?? '')
   const [contactPhone, setContactPhone] = useState(lead.phone ?? '')
-  const [users, setUsers] = useState<User[]>([])
+  const [users, setUsers] = useState<DealAssignableUser[]>([])
   const [projectTypes, setProjectTypes] = useState<DealMasterData[]>([])
   const [platforms, setPlatforms] = useState<DealMasterData[]>([])
   const [statuses, setStatuses] = useState<DealStatus[]>([])
@@ -52,8 +52,8 @@ function DealFromLeadForm({ lead, companyName, onClose, onSuccess }: DealFromLea
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const response = await getUsers({ page_size: 100 })
-        setUsers(response.items)
+        // Only people whose role works on this company's deals.
+        setUsers(await getAssignableUsers(lead.company_id))
       } catch {
         // Assignment is optional, so a failed user lookup does not block creation.
       } finally {
@@ -62,7 +62,7 @@ function DealFromLeadForm({ lead, companyName, onClose, onSuccess }: DealFromLea
     }
 
     loadUsers()
-  }, [])
+  }, [lead.company_id])
 
   // Project types, platforms and the starting status come from the deal
   // master data; each list is optional except the statuses.

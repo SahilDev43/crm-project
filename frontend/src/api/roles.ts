@@ -1,5 +1,5 @@
 import apiClient from './client'
-import type { Role, RoleCreate, RoleUpdate } from '../types/role'
+import type { Role, RoleCompanyAccess, RoleCreate, RoleUpdate } from '../types/role'
 import type { Permission } from '../types/permission'
 
 export const getRoles = async (): Promise<Role[]> => {
@@ -71,4 +71,26 @@ export const removeRolePermission = async (
   await apiClient.delete(
     `/roles/${roleId}/permissions/${permissionId}`
   )
+}
+
+export const getRoleCompanyAccess = async (
+  roleId: number
+): Promise<RoleCompanyAccess[]> => {
+  const response = await apiClient.get<RoleCompanyAccess[]>(
+    `/roles/${roleId}/company-access`
+  )
+
+  return response.data
+}
+
+export const setRoleCompanyAccess = async (
+  roleId: number,
+  items: RoleCompanyAccess[]
+): Promise<RoleCompanyAccess[]> => {
+  const response = await apiClient.put<RoleCompanyAccess[]>(
+    `/roles/${roleId}/company-access`,
+    { items }
+  )
+
+  return response.data
 }

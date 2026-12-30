@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Query, status
 
+from app.common.access import DataScope, get_data_scope
 from app.modules.leads.dependencies import get_lead_service
 from app.modules.leads.schema import (
     LeadResponse,
@@ -43,8 +44,10 @@ async def get_leads(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     service: LeadService = Depends(get_lead_service),
+    scope: DataScope = Depends(get_data_scope),
 ):
     return await service.get_leads(
+        scope=scope,
         company_id=company_id,
         status_id=status_id,
         lead_type=lead_type,
@@ -64,8 +67,9 @@ async def get_leads(
 async def get_lead(
     lead_id: int,
     service: LeadService = Depends(get_lead_service),
+    scope: DataScope = Depends(get_data_scope),
 ):
-    return await service.get_lead(lead_id)
+    return await service.get_lead(lead_id, scope=scope)
 
 
 @router.delete(
@@ -78,5 +82,6 @@ async def get_lead(
 async def delete_lead(
     lead_id: int,
     service: LeadService = Depends(get_lead_service),
+    scope: DataScope = Depends(get_data_scope),
 ):
-    await service.delete_lead(lead_id)
+    await service.delete_lead(lead_id, scope=scope)

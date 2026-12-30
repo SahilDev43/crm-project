@@ -103,9 +103,10 @@ class Deal(Base):
     )
 
     # Users
-    created_by: Mapped[int] = mapped_column(
+    # Empty for deals made automatically from a website lead.
+    created_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
 
     updated_by: Mapped[int | None] = mapped_column(

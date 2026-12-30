@@ -178,6 +178,10 @@ class PermissionSeeder(BaseSeeder):
             "description": "View companies"
         },
         {
+            "name": "companies.view_all",
+            "description": "See every company's leads, deals and users (skips the role's company access)"
+        },
+        {
             "name": "companies.create",
             "description": "Create companies"
         },
@@ -224,6 +228,16 @@ class PermissionSeeder(BaseSeeder):
         {
             "name": "deals.change_status",
             "description": "Change deal status"
+        },
+
+        #Lead assignment
+        {
+            "name": "lead_assignments.view",
+            "description": "View who new website leads are assigned to"
+        },
+        {
+            "name": "lead_assignments.manage",
+            "description": "Set who new website leads are assigned to and when"
         },
 
         #Invoices

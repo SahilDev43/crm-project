@@ -134,3 +134,30 @@ export const updateDealStatus = async (
 
   return response.data
 }
+
+
+export interface DealAssignableUser {
+  id: number
+  first_name: string
+  last_name: string
+  email: string
+}
+
+// People whose role can work on this company's deals.
+export const getAssignableUsers = async (
+  companyId: number
+): Promise<DealAssignableUser[]> => {
+  const response = await apiClient.get<DealAssignableUser[]>(
+    '/deals/assignable-users',
+    { params: { company_id: companyId } }
+  )
+
+  return response.data
+}
+
+// Take an unassigned deal for yourself.
+export const acceptDeal = async (dealId: number): Promise<Deal> => {
+  const response = await apiClient.post<Deal>(`/deals/${dealId}/accept`)
+
+  return response.data
+}

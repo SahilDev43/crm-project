@@ -1,3 +1,4 @@
+from app.common.scope import DataScope
 from sqlalchemy.exc import IntegrityError
 
 from app.db.unit_of_work import UnitOfWork
@@ -22,10 +23,13 @@ class LeadService:
         repo: LeadRepository,
         company_repo: CompanyRepository,
         uow: UnitOfWork,
+        auto_deal=None,
     ):
         self.repo = repo
         self.company_repo = company_repo
         self.uow = uow
+        # Turns a new website lead into a deal (LeadAutoDeal).
+        self.auto_deal = auto_deal
 
     async def get_leads(
         self,
@@ -35,8 +39,10 @@ class LeadService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
+        scope: DataScope | None = None,
     ) -> dict:
         leads, total = await self.repo.get_all(
+            company_ids=scope.lead_company_ids() if scope else None,
             company_id=company_id,
             status_id=status_id,
             lead_type=lead_type,
@@ -57,11 +63,14 @@ class LeadService:
     async def get_lead(
         self,
         lead_id: int,
+        scope: DataScope | None = None,
     ) -> Lead:
 
         lead = await self.repo.get_by_id(lead_id)
 
-        if not lead:
+        # A lead of another company is reported as missing, not forbidden,
+        # so its existence is not revealed.
+        if not lead or (scope and not scope.allows_lead(lead)):
             raise LeadNotFoundError()
 
         return lead
@@ -69,11 +78,12 @@ class LeadService:
     async def delete_lead(
         self,
         lead_id: int,
+        scope: DataScope | None = None,
     ) -> None:
 
         lead = await self.repo.get_by_id(lead_id)
 
-        if not lead:
+        if not lead or (scope and not scope.allows_lead(lead)):
             raise LeadNotFoundError()
 
         async with self.uow:
@@ -127,6 +137,11 @@ class LeadService:
             async with self.uow:
                 await self.repo.create(lead)
                 await self.repo.flush()
+
+                # The deal is made in the same transaction, so a lead is
+                # never left half converted.
+                if self.auto_deal is not None:
+                    await self.auto_deal.run(lead)
         except IntegrityError as exc:
             # Two requests with the same external_lead_id can both pass the
             # check above; the unique constraint catches the second one.

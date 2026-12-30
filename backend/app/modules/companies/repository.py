@@ -41,11 +41,16 @@ class CompanyRepository(BaseRepository):
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        company_ids: set[int] | None = None,
     ) -> tuple[list[Company], int]:
 
         query = select(Company).where(
             Company.is_deleted.is_(False)
         )
+
+        # Companies the caller may see; ``None`` means every company.
+        if company_ids is not None:
+            query = query.where(Company.id.in_(company_ids))
 
         if search:
             search_value = f"%{search.strip()}%"

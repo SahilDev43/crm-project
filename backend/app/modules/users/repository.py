@@ -48,11 +48,26 @@ class UserRepository(BaseRepository):
 
         await self.db.flush()
 
+    async def get_active_with_roles(self) -> list[User]:
+        """Every active user with role, permissions and company access."""
+        result = await self.db.execute(
+            select(User)
+            .options(
+                selectinload(User.role)
+                .selectinload(Role.role_permissions)
+                .selectinload(RolePermission.permission)
+            )
+            .where(User.is_deleted.is_(False), User.is_active.is_(True))
+            .order_by(User.first_name, User.last_name)
+        )
+        return list(result.scalars().all())
+
     async def get_all(
         self,
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        company_id: int | None = None,
     ) -> tuple[list[User], int]:
 
         query = (
@@ -60,6 +75,9 @@ class UserRepository(BaseRepository):
             .outerjoin(Role, User.role_id == Role.id)
             .where(User.is_deleted.is_(False))
         )
+
+        if company_id is not None:
+            query = query.where(User.company_id == company_id)
 
         if search:
             search_value = f"%{search.strip()}%"

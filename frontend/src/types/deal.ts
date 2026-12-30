@@ -26,7 +26,7 @@ export interface DealCreate {
 
 export interface Deal extends DealCreate {
   id: number
-  created_by: number
+  created_by: number | null
   updated_by: number | null
   created_at: string
   updated_at: string

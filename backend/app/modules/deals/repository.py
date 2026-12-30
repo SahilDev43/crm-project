@@ -1,7 +1,43 @@
-from sqlalchemy import select, func, or_
+from sqlalchemy import and_, false, select, func, or_, update
+
+from app.common.scope import DataScope
+from app.modules.roles.company_access_model import DealAccess
 from app.db.base_repository import BaseRepository
 from app.modules.deals.model import Deal
 from app.modules.invoices.model import Invoice
+
+def scope_filter(scope: DataScope | None):
+    """SQL condition for the deals a user may see (``None`` = no limit)."""
+    if scope is None or scope.all_companies:
+        return None
+
+    conditions = []
+
+    everything = scope.deal_company_ids(DealAccess.ALL)
+    assigned_only = scope.deal_company_ids(DealAccess.ASSIGNED)
+    queue = scope.queue_company_ids()
+
+    if everything:
+        conditions.append(Deal.company_id.in_(everything))
+
+    if assigned_only:
+        conditions.append(
+            and_(
+                Deal.company_id.in_(assigned_only),
+                Deal.assigned_to == scope.user_id,
+            )
+        )
+
+    if queue:
+        conditions.append(
+            and_(
+                Deal.company_id.in_(queue),
+                Deal.assigned_to.is_(None),
+            )
+        )
+
+    return or_(*conditions) if conditions else false()
+
 
 class DealRepository(BaseRepository):
 
@@ -21,12 +57,24 @@ class DealRepository(BaseRepository):
         assigned_to: int | None = None,
         search: str | None = None,
         page: int = 1,
-        page_size: int = 10
+        page_size: int = 10,
+        scope: DataScope | None = None,
+        unassigned: bool = False,
     ) -> tuple[list[Deal], int]:
 
         query = select(Deal)
 
         count_query = select(func.count()).select_from(Deal)
+
+        visible = scope_filter(scope)
+
+        if visible is not None:
+            query = query.where(visible)
+            count_query = count_query.where(visible)
+
+        if unassigned:
+            query = query.where(Deal.assigned_to.is_(None))
+            count_query = count_query.where(Deal.assigned_to.is_(None))
 
         # Filters
 
@@ -94,6 +142,24 @@ class DealRepository(BaseRepository):
         deals = list(result.scalars().all())
 
         return deals, total
+
+    async def claim(self, deal_id: int, user_id: int) -> bool:
+        """Assign an unassigned deal to ``user_id``.
+
+        Done as one conditional UPDATE so that when two people accept the
+        same deal at the same moment only one of them gets it.
+        """
+        result = await self.db.execute(
+            update(Deal)
+            .where(Deal.id == deal_id, Deal.assigned_to.is_(None))
+            .values(
+                assigned_to=user_id,
+                accepted_by=user_id,
+                updated_by=user_id,
+            )
+        )
+
+        return result.rowcount == 1
 
     async def create(self, deal: Deal) -> Deal:
         self.db.add(deal)

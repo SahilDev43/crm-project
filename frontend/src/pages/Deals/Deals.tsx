@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 
 import { getCompanies } from '../../api/companies'
-import { assignDeal, deleteDeal, getDeals, getDealStatuses } from '../../api/deals'
+import { acceptDeal as acceptDealRequest, deleteDeal, getDeals, getDealStatuses } from '../../api/deals'
 import { getUser, getUsers } from '../../api/users'
 import { useAuth } from '../../auth/AuthContext'
 import type { Company } from '../../types/company'
@@ -171,7 +171,17 @@ function Deals() {
     }
 
     const user = users.find((item) => item.id === id)
-    return user ? `${user.first_name} ${user.last_name}` : 'Unknown user'
+
+    if (user) {
+      return `${user.first_name} ${user.last_name}`
+    }
+
+    // A role without access to the user list still knows its own name.
+    if (currentUser && currentUser.id === id) {
+      return `${currentUser.first_name} ${currentUser.last_name}`
+    }
+
+    return canViewUsers ? 'Unknown user' : 'Another user'
   }
 
   const statusName = (id: number) =>
@@ -188,7 +198,7 @@ function Deals() {
     try {
       setAcceptingId(deal.id)
       setError('')
-      await assignDeal(deal.id, { assigned_to: currentUser.id })
+      await acceptDealRequest(deal.id)
       refresh('Deal accepted successfully.')
     } catch (error: any) {
       setError(error.response?.data?.detail || 'Unable to accept deal.')
@@ -222,7 +232,7 @@ function Deals() {
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search deals..." className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-red-500" />
         </label>
-        {canViewCompanies && (
+        {companies.length > 1 && (
           <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500">
             <option value="">All companies</option>
             {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
@@ -337,12 +347,12 @@ function Deals() {
                           </button>
                         )}
 
-                        {canAssign && (
+                        {!deal.assigned_to && (
                           <button
                             type="button"
                             onClick={() => acceptDeal(deal)}
-                            disabled={Boolean(deal.assigned_to) || !currentUser || acceptingId !== null}
-                            title={deal.assigned_to ? 'Already assigned' : 'Accept Deal'}
+                            disabled={!currentUser || acceptingId !== null}
+                            title="Accept Deal"
                             className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <CheckCircle size={16} />

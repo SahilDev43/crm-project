@@ -82,7 +82,8 @@ class DealUpdate(BaseModel):
 class DealResponse(DealBase):
     id: int
 
-    created_by: int
+    # Empty for deals made automatically from a website lead.
+    created_by: int | None = None
     updated_by: int | None = None
 
     created_at: datetime
@@ -134,3 +135,11 @@ class DealFeedResponse(BaseModel):
     metadata_json: dict[str, Any] | None
     created_at: datetime
     updated_at: datetime
+
+
+
+class DealAssignableUser(BaseModel):
+    id: int
+    first_name: str
+    last_name: str
+    email: str
