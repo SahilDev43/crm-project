@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
 from app.services.openai_service import AskAiError, answer_question
 
 import app.db.models
 from app.api import api_router
 from app.common.exceptions import AppException
 from app.core.config import settings
+from app.core.cors import PathAwareCORSMiddleware
 from app.core.logging import configure_logging
 from app.core.scheduler import shutdown_scheduler, start_scheduler
 from app.db.health import check_database
@@ -61,13 +61,11 @@ async def ask(question: str):
     }
 
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+    PathAwareCORSMiddleware,
+    public_prefix=f"{settings.API_V1_STR}/public",
+    private_origins=[
         "http://localhost:5173"
     ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"]
 )
 
 # Serve uploaded files
