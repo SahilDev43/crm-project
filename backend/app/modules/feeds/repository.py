@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from app.db.base_repository import BaseRepository
@@ -25,3 +25,15 @@ class ActivityFeedRepository(BaseRepository):
             .order_by(ActivityFeed.created_at.desc(), ActivityFeed.id.desc())
         )
         return list(result.scalars().all())
+
+    async def delete_for_subject(
+        self,
+        subject_type: str,
+        subject_id: int,
+    ) -> None:
+        await self.db.execute(
+            delete(ActivityFeed).where(
+                ActivityFeed.subject_type == subject_type,
+                ActivityFeed.subject_id == subject_id,
+            )
+        )

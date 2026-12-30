@@ -150,13 +150,14 @@ async def get_attendance_sessions(
     current_user=Depends(get_current_user),
 ):
     # Any logged-in user can read the sessions of their own attendance
-    # record; reading anyone else's still needs the view permission.
+    # record; reading anyone else's needs the view or manage permission.
     return await service.get_sessions(
         attendance_id=attendance_id,
         company_id=current_user.company_id,
         requester_id=current_user.id,
-        can_view_others=_has_permission(
-            current_user, "attendance.view"
+        can_view_others=(
+            _has_permission(current_user, "attendance.view")
+            or _has_permission(current_user, "attendance.manage")
         ),
     )
 
@@ -199,4 +200,6 @@ async def update_attendance(
         status=data.status,
         remarks=data.remarks,
         company_id=current_user.company_id,
+        # An explicit null clears the remarks.
+        clear_remarks="remarks" in data.model_fields_set,
     )

@@ -4,7 +4,8 @@ from app.common.exceptions import (
     UserAlreadyExistsError,
     UserNotFoundError,
     RoleNotFoundError,
-    CompanyNotFoundError
+    CompanyNotFoundError,
+    SelfActionNotAllowedError,
 )
 from app.core.security import hash_password
 from app.modules.users.model import User
@@ -52,6 +53,9 @@ class UserService:
 
             if not role:
                 raise RoleNotFoundError()
+
+        # A soft-deleted user may still hold this email in the unique index.
+        await self.repo.release_deleted_email(data.email)
 
         user = User(
          first_name=data.first_name,
@@ -112,6 +116,7 @@ class UserService:
             self,
             user_id: int,
             data: UserUpdate,
+            current_user_id: int | None = None,
     ) -> User:
 
         user = await self.repo.get_by_id(user_id)
@@ -121,12 +126,22 @@ class UserService:
 
         update_data = data.model_dump(exclude_unset=True)
 
+        # Deactivating yourself would lock you out with no way back in.
+        if (
+            current_user_id == user.id
+            and update_data.get("is_active") is False
+        ):
+            raise SelfActionNotAllowedError()
+
         #Check duplicate email only when email is being changed
         if "email" in update_data:
             existing = await self.repo.get_by_email(update_data["email"])
 
             if existing and existing.id != user.id:
                 raise UserAlreadyExistsError()
+
+            if update_data["email"] != user.email:
+                await self.repo.release_deleted_email(update_data["email"])
 
         #password must be stored directly
         if "password" in update_data:
@@ -167,13 +182,17 @@ class UserService:
 
     async def delete_user(
             self,
-            user_id: int
+            user_id: int,
+            current_user_id: int | None = None,
     ) -> None:
 
         user = await self.repo.get_by_id(user_id)
 
         if not user:
             raise UserNotFoundError()
+
+        if current_user_id == user.id:
+            raise SelfActionNotAllowedError()
 
         async with self.uow:
             await self.repo.delete(user)

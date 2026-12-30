@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.core.jwt import get_current_user
+from app.modules.permissions.dependencies import require_permission
 
 from app.modules.payroll.dependencies import (
     get_payroll_repository,
@@ -26,6 +27,9 @@ router = APIRouter(
 @router.post(
     "/process",
     response_model=PayrollResponse,
+    dependencies=[
+        Depends(require_permission("payroll.process"))
+    ],
 )
 async def process_payroll(
     data: PayrollProcessRequest,
@@ -46,6 +50,9 @@ async def process_payroll(
 @router.get(
     "",
     response_model=PayrollListResponse,
+    dependencies=[
+        Depends(require_permission("payroll.view"))
+    ],
 )
 async def get_payrolls(
     user_id: int | None = Query(
@@ -94,6 +101,9 @@ async def get_payrolls(
 @router.get(
     "/{payroll_id}",
     response_model=PayrollDetailResponse,
+    dependencies=[
+        Depends(require_permission("payroll.view"))
+    ],
 )
 async def get_payroll(
     payroll_id: int,
@@ -112,6 +122,9 @@ async def get_payroll(
 @router.get(
     "/{payroll_id}/items",
     response_model=list[PayrollItemResponse],
+    dependencies=[
+        Depends(require_permission("payroll.view"))
+    ],
 )
 async def get_payroll_items(
     payroll_id: int,
@@ -129,7 +142,10 @@ async def get_payroll_items(
 
 @router.patch(
     "/{payroll_id}/pay",
-    response_model=PayrollResponse
+    response_model=PayrollResponse,
+    dependencies=[
+        Depends(require_permission("payroll.pay"))
+    ],
 )
 async def mark_payroll_as_paid(
     payroll_id: int,
@@ -148,6 +164,9 @@ async def mark_payroll_as_paid(
 @router.patch(
     "/{payroll_id}",
     response_model=PayrollResponse,
+    dependencies=[
+        Depends(require_permission("payroll.update"))
+    ],
 )
 async def update_payroll(
     payroll_id: int,

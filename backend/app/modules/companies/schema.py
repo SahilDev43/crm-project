@@ -1,11 +1,13 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.common.schemas import PatchSchema
+
 
 class CompanyCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=255)
 
-    company_address: str | None = None
+    company_address: str | None = Field(default=None, max_length=2000)
     gst_number: str | None = Field(
         default=None,
         max_length=20,
@@ -19,14 +21,18 @@ class CompanyCreate(BaseModel):
         max_length=10,
     )
 
-class CompanyUpdate(BaseModel):
+class CompanyUpdate(PatchSchema):
+    NULLABLE_FIELDS = frozenset(
+        {"company_address", "gst_number", "state", "state_code"}
+    )
+
     name: str | None = Field(
         default=None,
         min_length=2,
         max_length=255
     )
 
-    company_address: str | None = None
+    company_address: str | None = Field(default=None, max_length=2000)
 
     gst_number: str | None = Field(
         default=None,

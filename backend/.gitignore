@@ -6,3 +6,5 @@ __pycache__/
 .coverage
 .idea/
 .vscode/
+# Uploaded files (logos, profile photos) are data, not source.
+storage/

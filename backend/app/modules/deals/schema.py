@@ -6,31 +6,31 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class DealBase(BaseModel):
-    title: str
-    client_name: str
+    title: str = Field(min_length=1)
+    client_name: str = Field(min_length=1, max_length=255)
 
     project_type_id: int | None = None
     platform_id: int | None = None
     deal_status_id: int
 
-    platform_external_id: str | None = None
+    platform_external_id: str | None = Field(default=None, max_length=255)
     job_description: str | None = None
-    url: str | None = None
+    url: str | None = Field(default=None, max_length=500)
 
-    client_email: str | None = None
-    client_phone: str | None = None
+    client_email: str | None = Field(default=None, max_length=255)
+    client_phone: str | None = Field(default=None, max_length=255)
 
-    contact_email: str | None = None
-    contact_phone: str | None = None
+    contact_email: str | None = Field(default=None, max_length=255)
+    contact_phone: str | None = Field(default=None, max_length=255)
     contact_description: str | None = None
 
-    budget: str | None = None
-    meeting_time: str | None = None
+    budget: str | None = Field(default=None, max_length=255)
+    meeting_time: str | None = Field(default=None, max_length=255)
 
     company_id: int
 
     lead_id: int | None = None
-    external_lead_id: str | None = None
+    external_lead_id: str | None = Field(default=None, max_length=100)
 
     accepted_by: int | None = None
     assigned_to: int | None = None
@@ -45,31 +45,31 @@ class DealCreate(DealBase):
 
 
 class DealUpdate(BaseModel):
-    title: str | None = None
-    client_name: str | None = None
+    title: str | None = Field(default=None, min_length=1)
+    client_name: str | None = Field(default=None, min_length=1, max_length=255)
 
     project_type_id: int | None = None
     platform_id: int | None = None
     deal_status_id: int | None = None
 
-    platform_external_id: str | None = None
+    platform_external_id: str | None = Field(default=None, max_length=255)
     job_description: str | None = None
-    url: str | None = None
+    url: str | None = Field(default=None, max_length=500)
 
-    client_email: str | None = None
-    client_phone: str | None = None
+    client_email: str | None = Field(default=None, max_length=255)
+    client_phone: str | None = Field(default=None, max_length=255)
 
-    contact_email: str | None = None
-    contact_phone: str | None = None
+    contact_email: str | None = Field(default=None, max_length=255)
+    contact_phone: str | None = Field(default=None, max_length=255)
     contact_description: str | None = None
 
-    budget: str | None = None
-    meeting_time: str | None = None
+    budget: str | None = Field(default=None, max_length=255)
+    meeting_time: str | None = Field(default=None, max_length=255)
 
     company_id: int | None = None
 
     lead_id: int | None = None
-    external_lead_id: str | None = None
+    external_lead_id: str | None = Field(default=None, max_length=100)
 
     accepted_by: int | None = None
     assigned_to: int | None = None

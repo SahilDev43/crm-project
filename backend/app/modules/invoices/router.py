@@ -15,6 +15,7 @@ InvoiceCreate,
     InvoiceUpdate
 )
 from app.modules.invoices.service import InvoiceService
+from app.modules.permissions.dependencies import require_permission
 from fastapi.responses import StreamingResponse
 
 router = APIRouter(
@@ -25,7 +26,10 @@ router = APIRouter(
 @router.post(
     "",
     response_model=InvoiceResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_permission("invoices.create"))
+    ],
 )
 
 async def create_invoice(
@@ -41,6 +45,9 @@ async def create_invoice(
 @router.get(
     "",
     response_model=InvoiceListResponse,
+    dependencies=[
+        Depends(require_permission("invoices.view"))
+    ],
 )
 async def get_invoices(
     status: int | None = Query(
@@ -74,7 +81,10 @@ async def get_invoices(
 
 @router.patch(
     "/{invoice_id}/items/{item_id}",
-    response_model=InvoiceResponse
+    response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.update"))
+    ],
 )
 async def update_invoice_item(
     invoice_id: int,
@@ -92,7 +102,10 @@ async def update_invoice_item(
 
 @router.post(
     "/{invoice_id}/issue",
-    response_model=InvoiceResponse
+    response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.issue"))
+    ],
 )
 async def issue_invoice(
     invoice_id: int,
@@ -106,7 +119,10 @@ async def issue_invoice(
 
 @router.post(
     "/{invoice_id}/cancel",
-    response_model=InvoiceResponse
+    response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.cancel"))
+    ],
 )
 async def cancel_invoice(
     invoice_id: int,
@@ -119,7 +135,10 @@ async def cancel_invoice(
     )
 
 @router.get(
-    "/{invoice_id}/pdf"
+    "/{invoice_id}/pdf",
+    dependencies=[
+        Depends(require_permission("invoices.view"))
+    ],
 )
 async def get_invoice_pdf(
     invoice_id: int,
@@ -144,7 +163,10 @@ async def get_invoice_pdf(
 @router.post(
     "/{invoice_id}/payments",
     response_model=InvoicePaymentResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_permission("invoices.payments"))
+    ],
 )
 
 async def add_invoice_payment(
@@ -162,7 +184,10 @@ async def add_invoice_payment(
 
 @router.get(
     "/{invoice_id}/payments",
-    response_model=list[InvoicePaymentResponse]
+    response_model=list[InvoicePaymentResponse],
+    dependencies=[
+        Depends(require_permission("invoices.view"))
+    ],
 )
 async def get_invoice_payments(
     invoice_id: int,
@@ -176,7 +201,10 @@ async def get_invoice_payments(
 
 @router.get(
     "/{invoice_id}/payment-summary",
-    response_model=InvoicePaymentSummary
+    response_model=InvoicePaymentSummary,
+    dependencies=[
+        Depends(require_permission("invoices.view"))
+    ],
 )
 async def get_invoice_payment_summary(
     invoice_id: int,
@@ -191,6 +219,9 @@ async def get_invoice_payment_summary(
 @router.delete(
     "/{invoice_id}/items/{item_id}",
     response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.update"))
+    ],
 )
 async def delete_invoice_item(
     invoice_id: int,
@@ -208,6 +239,9 @@ async def delete_invoice_item(
     "/{invoice_id}/items",
     response_model=InvoiceResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_permission("invoices.update"))
+    ],
 )
 async def add_invoice_item(
     invoice_id: int,
@@ -224,6 +258,9 @@ async def add_invoice_item(
 @router.patch(
     "/{invoice_id}",
     response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.update"))
+    ],
 )
 async def update_invoice(
     invoice_id: int,
@@ -240,6 +277,9 @@ async def update_invoice(
 @router.delete(
     "/{invoice_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(require_permission("invoices.delete"))
+    ],
 )
 async def delete_invoice(
     invoice_id: int,
@@ -254,6 +294,9 @@ async def delete_invoice(
 @router.get(
     "/{invoice_id}",
     response_model=InvoiceResponse,
+    dependencies=[
+        Depends(require_permission("invoices.view"))
+    ],
 )
 async def get_invoice(
     invoice_id: int,

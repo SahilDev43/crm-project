@@ -1,3 +1,5 @@
+from sqlalchemy.exc import IntegrityError
+
 from app.db.unit_of_work import UnitOfWork
 from app.modules.companies.repository import CompanyRepository
 from app.modules.leads.model import Lead
@@ -121,9 +123,16 @@ class LeadService:
             status_id=status.id
         )
 
-        async with self.uow:
-            await self.repo.create(lead)
-            await self.repo.flush()
+        try:
+            async with self.uow:
+                await self.repo.create(lead)
+                await self.repo.flush()
+        except IntegrityError as exc:
+            # Two requests with the same external_lead_id can both pass the
+            # check above; the unique constraint catches the second one.
+            if "uq_leads_company_external_lead_id" in str(exc.orig):
+                raise LeadAlreadyExistsError() from exc
+            raise
 
         lead = await self.repo.get_by_id(lead.id)
 

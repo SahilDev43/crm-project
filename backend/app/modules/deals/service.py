@@ -1,7 +1,11 @@
 from app.common.exceptions import (
     DealNotFoundError,
     DealHasInvoicesError,
+    DealCompanyChangeNotAllowedError,
     CompanyNotFoundError,
+    CompanyInactiveError,
+    LeadCompanyMismatchError,
+    UserInactiveError,
     LeadNotFoundError,
     ProjectTypeNotFoundError,
     DealPlatformNotFoundError,
@@ -64,7 +68,7 @@ class DealService:
             raise CompanyNotFoundError()
 
         if not company.is_active:
-            raise CompanyNotFoundError()
+            raise CompanyInactiveError()
 
         # Validate project type
         if data.project_type_id is not None:
@@ -106,6 +110,17 @@ class DealService:
             if not lead:
                 raise LeadNotFoundError()
 
+            if lead.company_id != data.company_id:
+                raise LeadCompanyMismatchError()
+
+        # Validate users
+        for user_id in (
+            data.accepted_by,
+            data.assigned_to,
+            data.status_meeting_by_user_id,
+        ):
+            await self._validate_user(user_id)
+
         deal = Deal(
             title=data.title,
             client_name=data.client_name,
@@ -138,7 +153,7 @@ class DealService:
             await self.repo.create(deal)
             await self.repo.flush()
             if lead is not None:
-                lead.is_converted = True
+                await self._mark_lead_converted(lead)
             await self._add_feed_entry(
                 deal_id=deal.id,
                 user_id=current_user_id,
@@ -149,6 +164,56 @@ class DealService:
         await self.repo.refresh(deal)
 
         return deal
+
+    async def _validate_user(
+        self,
+        user_id: int | None,
+    ) -> None:
+
+        if user_id is None:
+            return
+
+        user = await self.user_repo.get_by_id(user_id)
+
+        if not user:
+            raise UserNotFoundError()
+
+        if not user.is_active:
+            raise UserInactiveError()
+
+    async def _mark_lead_converted(self, lead) -> None:
+
+        lead.is_converted = True
+
+        converted = await self.lead_repo.get_status_by_code("converted")
+
+        if converted:
+            lead.status_id = converted.id
+
+    async def _release_lead(
+        self,
+        lead_id: int,
+        deal_id: int,
+    ) -> None:
+        """Undo the conversion of a lead once no deal references it."""
+
+        if await self.repo.has_other_deals_for_lead(lead_id, deal_id):
+            return
+
+        lead = await self.lead_repo.get_by_id(lead_id)
+
+        if not lead:
+            return
+
+        lead.is_converted = False
+
+        converted = await self.lead_repo.get_status_by_code("converted")
+
+        if converted and lead.status_id == converted.id:
+            new_status = await self.lead_repo.get_status_by_code("new")
+
+            if new_status:
+                lead.status_id = new_status.id
 
     async def _add_feed_entry(
         self,
@@ -288,6 +353,11 @@ class DealService:
         update_data.pop("deal_status_id", None)
         update_data.pop("accepted_by", None)
 
+        # These columns are required, so an explicit null means "unchanged".
+        for field in ("title", "client_name", "company_id", "status", "type"):
+            if update_data.get(field, "") is None:
+                update_data.pop(field)
+
         # Validate project type
         if "project_type_id" in update_data:
 
@@ -333,7 +403,13 @@ class DealService:
                 raise CompanyNotFoundError()
 
             if not company.is_active:
-                raise CompanyNotFoundError()
+                raise CompanyInactiveError()
+
+            if (
+                update_data["company_id"] != deal.company_id
+                and await self.repo.has_invoices(deal.id)
+            ):
+                raise DealCompanyChangeNotAllowedError()
 
         # Validate lead
         if "lead_id" in update_data:
@@ -347,6 +423,26 @@ class DealService:
                 if not lead:
                     raise LeadNotFoundError()
 
+        # The linked lead must belong to the deal's (possibly new) company
+        new_company_id = update_data.get("company_id", deal.company_id)
+        new_lead_id = update_data.get("lead_id", deal.lead_id)
+        old_lead_id = deal.lead_id
+        lead_changed = new_lead_id != old_lead_id
+        new_lead = None
+
+        if new_lead_id is not None and (
+            lead_changed or new_company_id != deal.company_id
+        ):
+            new_lead = await self.lead_repo.get_by_id(new_lead_id)
+
+            if new_lead and new_lead.company_id != new_company_id:
+                raise LeadCompanyMismatchError()
+
+        # Validate user
+        await self._validate_user(
+            update_data.get("status_meeting_by_user_id")
+        )
+
         # Update fields
         for field, value in update_data.items():
             setattr(deal, field, value)
@@ -356,6 +452,11 @@ class DealService:
         async with self.uow:
 
             await self.repo.flush()
+            if lead_changed:
+                if old_lead_id is not None:
+                    await self._release_lead(old_lead_id, deal.id)
+                if new_lead is not None:
+                    await self._mark_lead_converted(new_lead)
             if update_data:
                 await self._add_feed_entry(
                     deal_id=deal.id,
@@ -387,7 +488,7 @@ class DealService:
             raise UserNotFoundError()
 
         if not user.is_active:
-            raise UserNotFoundError()
+            raise UserInactiveError()
 
         previous_assignee = deal.assigned_to
         deal.assigned_to = assigned_to
@@ -477,7 +578,12 @@ class DealService:
         if await self.repo.has_invoices(deal_id):
             raise DealHasInvoicesError()
 
+        lead_id = deal.lead_id
+
         async with self.uow:
 
+            await self.feed_repo.delete_for_subject("deal", deal_id)
             await self.repo.delete(deal)
             await self.repo.flush()
+            if lead_id is not None:
+                await self._release_lead(lead_id, deal_id)

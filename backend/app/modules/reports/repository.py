@@ -31,6 +31,14 @@ _NUMERIC_BUDGET = case(
 
 _DEAL_OWNER = func.coalesce(Deal.assigned_to, Deal.created_by)
 
+# Drafts are not billed yet and cancelled invoices never will be, so revenue
+# figures only count invoices that were actually issued.
+_REVENUE_STATUSES = (
+    InvoiceStatus.ISSUED,
+    InvoiceStatus.PARTIALLY_PAID,
+    InvoiceStatus.PAID,
+)
+
 
 def _user_name(first_name_col, last_name_col):
     return func.trim(func.concat(first_name_col, " ", last_name_col))
@@ -71,8 +79,15 @@ class ReportRepository(BaseRepository):
         )
 
         if user_id is not None:
-            query = query.join(Deal, Deal.lead_id == Lead.id).where(
-                or_(Deal.assigned_to == user_id, Deal.created_by == user_id)
+            # EXISTS, not a join: a lead with two of the user's deals must
+            # still be counted once.
+            query = query.where(
+                select(Deal.id)
+                .where(
+                    Deal.lead_id == Lead.id,
+                    _DEAL_OWNER == user_id,
+                )
+                .exists()
             )
 
         result = await self.db.execute(query.where(*filters))
@@ -146,8 +161,15 @@ class ReportRepository(BaseRepository):
         )
 
         if user_id is not None:
-            query = query.join(Deal, Deal.lead_id == Lead.id).where(
-                or_(Deal.assigned_to == user_id, Deal.created_by == user_id)
+            # EXISTS, not a join: a lead with two of the user's deals must
+            # still be counted once.
+            query = query.where(
+                select(Deal.id)
+                .where(
+                    Deal.lead_id == Lead.id,
+                    _DEAL_OWNER == user_id,
+                )
+                .exists()
             )
 
         query = query.where(*filters).group_by(
@@ -180,8 +202,15 @@ class ReportRepository(BaseRepository):
         )
 
         if user_id is not None:
-            query = query.join(Deal, Deal.lead_id == Lead.id).where(
-                or_(Deal.assigned_to == user_id, Deal.created_by == user_id)
+            # EXISTS, not a join: a lead with two of the user's deals must
+            # still be counted once.
+            query = query.where(
+                select(Deal.id)
+                .where(
+                    Deal.lead_id == Lead.id,
+                    _DEAL_OWNER == user_id,
+                )
+                .exists()
             )
 
         query = (
@@ -298,7 +327,7 @@ class ReportRepository(BaseRepository):
         filters = [
             Invoice.company_id == company_id,
             Invoice.is_deleted.is_(False),
-            Invoice.status != InvoiceStatus.CANCELLED,
+            Invoice.status.in_(_REVENUE_STATUSES),
             Invoice.invoice_date >= date_from,
             Invoice.invoice_date <= date_to,
         ]
@@ -355,7 +384,7 @@ class ReportRepository(BaseRepository):
         filters = [
             Invoice.company_id == company_id,
             Invoice.is_deleted.is_(False),
-            Invoice.status != InvoiceStatus.CANCELLED,
+            Invoice.status.in_(_REVENUE_STATUSES),
             Invoice.invoice_date >= date_from,
             Invoice.invoice_date <= date_to,
         ]
@@ -740,14 +769,14 @@ class ReportRepository(BaseRepository):
         invoice_filters = [
             Invoice.company_id == company_id,
             Invoice.is_deleted.is_(False),
-            Invoice.status != InvoiceStatus.CANCELLED,
+            Invoice.status.in_(_REVENUE_STATUSES),
             Invoice.invoice_date >= date_from,
             Invoice.invoice_date <= date_to,
         ]
 
         invoices_sq = (
             select(
-                Deal.created_by.label("user_id"),
+                _DEAL_OWNER.label("user_id"),
                 func.count(Invoice.id).label("invoices_count"),
                 func.coalesce(func.sum(Invoice.grand_total), 0).label(
                     "revenue_generated"
@@ -756,7 +785,7 @@ class ReportRepository(BaseRepository):
             .select_from(Invoice)
             .join(Deal, Invoice.deal_id == Deal.id)
             .where(*invoice_filters)
-            .group_by(Deal.created_by)
+            .group_by(_DEAL_OWNER)
             .subquery()
         )
 
@@ -768,13 +797,20 @@ class ReportRepository(BaseRepository):
         if user_id is not None:
             base_filters.append(User.id == user_id)
 
+        deals_count = func.coalesce(deals_sq.c.deals_count, 0)
+        won_deals = func.coalesce(deals_sq.c.won_deals, 0)
+
         sort_columns = {
-            "leads": deals_sq.c.deals_count,
-            "deals": deals_sq.c.deals_count,
-            "won_deals": deals_sq.c.won_deals,
-            "win_rate": deals_sq.c.won_deals,
+            "leads": func.coalesce(leads_sq.c.leads_count, 0),
+            "deals": deals_count,
+            "won_deals": won_deals,
+            # Same value the service reports as win_rate, minus rounding.
+            "win_rate": case(
+                (deals_count > 0, cast(won_deals, Numeric) / deals_count),
+                else_=0,
+            ),
         }
-        order_col = sort_columns.get(sort_by, deals_sq.c.deals_count)
+        order_col = sort_columns.get(sort_by, deals_count)
 
         total_result = await self.db.execute(
             select(func.count(User.id)).where(*base_filters)
@@ -796,7 +832,7 @@ class ReportRepository(BaseRepository):
             .outerjoin(leads_sq, leads_sq.c.user_id == User.id)
             .outerjoin(invoices_sq, invoices_sq.c.user_id == User.id)
             .where(*base_filters)
-            .order_by(func.coalesce(order_col, 0).desc())
+            .order_by(order_col.desc(), User.id)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

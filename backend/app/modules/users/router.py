@@ -24,18 +24,17 @@ async def create_user(data: UserCreate, service: UserService = Depends(get_user_
 @router.patch(
     "/{user_id}",
     response_model=UserResponse,
-    dependencies=[
-        Depends(require_permission("users.update"))
-    ],
 )
 async def update_user(
     user_id: int,
     data: UserUpdate,
+    current_user=Depends(require_permission("users.update")),
     service: UserService = Depends(get_user_service),
 ):
     return await service.update_user(
         user_id=user_id,
         data=data,
+        current_user_id=current_user.id,
     )
 
 @router.get("/", response_model=UserListResponse, dependencies=[Depends(require_permission("users.view"))])
@@ -98,12 +97,13 @@ async def remove_profile_image(
 @router.delete(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[
-        Depends(require_permission("users.delete"))
-    ]
 )
 async def delete_user(
     user_id: int,
+    current_user=Depends(require_permission("users.delete")),
     service: UserService = Depends(get_user_service)
 ):
-    await service.delete_user(user_id)
+    await service.delete_user(
+        user_id,
+        current_user_id=current_user.id,
+    )

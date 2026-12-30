@@ -252,16 +252,23 @@ class EmployeeSalaryService:
             else salary.effective_from
         )
 
+        # Optional fields are cleared by sending an explicit null, so look
+        # at which keys were sent rather than at their values.
+        sent = data.model_fields_set
+
         new_to = (
             data.effective_to
-            if data.effective_to is not None
+            if "effective_to" in sent
             else salary.effective_to
         )
 
-        await self._validate_structure(
-            salary_structure_id=new_structure_id,
-            company_id=company_id,
-        )
+        # Only a newly chosen structure has to be usable; a record must
+        # stay editable after its current structure is deactivated.
+        if new_structure_id != salary.salary_structure_id:
+            await self._validate_structure(
+                salary_structure_id=new_structure_id,
+                company_id=company_id,
+            )
 
         self._validate_dates(
             effective_from=new_from,
@@ -290,7 +297,7 @@ class EmployeeSalaryService:
                 data.effective_from
             )
 
-        if data.effective_to is not None:
+        if "effective_to" in sent:
             salary.effective_to = (
                 data.effective_to
             )
@@ -300,7 +307,7 @@ class EmployeeSalaryService:
                 data.basic_salary
             )
 
-        if data.gross_salary is not None:
+        if "gross_salary" in sent:
             salary.gross_salary = (
                 data.gross_salary
             )
@@ -308,7 +315,7 @@ class EmployeeSalaryService:
         if data.status is not None:
             salary.status = data.status
 
-        if data.remarks is not None:
+        if "remarks" in sent:
             salary.remarks = data.remarks
 
         await self.repository.update(salary)

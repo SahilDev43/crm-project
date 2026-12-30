@@ -2,6 +2,7 @@ import math
 
 from app.common.exceptions import (
     SalaryComponentCodeExistsError,
+    SalaryComponentInUseError,
     SalaryComponentNotFoundError,
 )
 
@@ -28,22 +29,39 @@ class SalaryComponentService:
         data: SalaryComponentCreate,
     ) -> SalaryComponent:
 
+        code = data.code.strip().upper()
+
         existing = await self.repository.get_by_code(
-            data.code.strip().upper()
+            code,
+            include_deleted=True,
         )
 
-        if existing:
+        if existing and not existing.is_deleted:
             raise SalaryComponentCodeExistsError()
 
-        component = SalaryComponent(
-            name=data.name.strip(),
-            code=data.code.strip().upper(),
-            component_type=data.component_type,
-            description=data.description,
-            is_active=data.is_active,
-        )
+        if existing:
 
-        await self.repository.create(component)
+            # The code belongs to a deleted component and the unique
+            # index still holds it, so bring that row back.
+            component = existing
+
+            component.name = data.name.strip()
+            component.component_type = data.component_type
+            component.description = data.description
+            component.is_active = data.is_active
+            component.is_deleted = False
+
+        else:
+
+            component = SalaryComponent(
+                name=data.name.strip(),
+                code=code,
+                component_type=data.component_type,
+                description=data.description,
+                is_active=data.is_active,
+            )
+
+            await self.repository.create(component)
 
         await self.repository.db.commit()
         await self.repository.db.refresh(component)
@@ -108,7 +126,8 @@ class SalaryComponentService:
             new_code = data.code.strip().upper()
 
             existing = await self.repository.get_by_code(
-                new_code
+                new_code,
+                include_deleted=True,
             )
 
             if (
@@ -127,7 +146,8 @@ class SalaryComponentService:
                 data.component_type
             )
 
-        if data.description is not None:
+        # Sending null clears the description.
+        if "description" in data.model_fields_set:
             component.description = data.description
 
         if data.is_active is not None:
@@ -148,6 +168,11 @@ class SalaryComponentService:
         component = await self.get_by_id(
             component_id
         )
+
+        if await self.repository.is_used_in_structures(
+            component.id
+        ):
+            raise SalaryComponentInUseError()
 
         await self.repository.delete(component)
 

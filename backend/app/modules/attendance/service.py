@@ -9,7 +9,7 @@ from app.common.exceptions import (
     PermissionDeniedError,
 )
 
-from app.core.timezone import next_midnight_after
+from app.core.timezone import BUSINESS_TIMEZONE, next_midnight_after
 from app.modules.attendance.model import Attendance
 from app.modules.attendance.session_model import AttendanceSession
 from app.modules.attendance.repository import AttendanceRepository
@@ -55,7 +55,10 @@ class AttendanceService:
             raise AttendanceSessionActiveError()
 
         now = datetime.now(timezone.utc)
-        today = now.date()
+
+        # The attendance day rolls over at business-timezone midnight, the
+        # same boundary the auto punch-out uses.
+        today = now.astimezone(BUSINESS_TIMEZONE).date()
 
         # Find today's attendance
         attendance = await self.repo.get_by_user_and_date(
@@ -305,6 +308,7 @@ class AttendanceService:
         status: int | None = None,
         remarks: str | None = None,
         company_id: int | None = None,
+        clear_remarks: bool = False,
     ):
         attendance = await self.repo.get_by_id(
             attendance_id
@@ -323,7 +327,7 @@ class AttendanceService:
         if status is not None:
             attendance.status = status
 
-        if remarks is not None:
+        if remarks is not None or clear_remarks:
             attendance.remarks = remarks
 
         async with self.uow:
@@ -331,6 +335,13 @@ class AttendanceService:
             await self.repo.flush()
 
         await self.repo.db.refresh(attendance)
+
+        # The response includes the user; load it here because a lazy
+        # load during serialisation fails on an async session.
+        await self.repo.db.refresh(
+            attendance,
+            attribute_names=["user"],
+        )
 
         sessions = await self.repo.get_sessions(
             attendance.id

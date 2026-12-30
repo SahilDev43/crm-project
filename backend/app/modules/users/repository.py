@@ -23,9 +23,30 @@ class UserRepository(BaseRepository):
 
     async def get_by_email(self, email: str) -> User | None:
         result = await self.db.execute(
-            select(User).where(User.email == email, User.is_deleted.is_(False))
+            select(User).where(
+                func.lower(User.email) == email.strip().lower(),
+                User.is_deleted.is_(False),
+            )
         )
-        return result.scalar_one_or_none()
+        return result.scalars().first()
+
+    async def release_deleted_email(self, email: str) -> None:
+        """Free an email still held by a soft-deleted user.
+
+        The unique index on ``users.email`` also covers deleted rows, so
+        without this a deleted user's email could never be used again.
+        """
+        result = await self.db.execute(
+            select(User).where(
+                func.lower(User.email) == email.strip().lower(),
+                User.is_deleted.is_(True),
+            )
+        )
+
+        for user in result.scalars().all():
+            user.email = f"deleted-{user.id}-{user.email}"[:100]
+
+        await self.db.flush()
 
     async def get_all(
         self,

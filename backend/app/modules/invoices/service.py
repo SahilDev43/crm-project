@@ -1,9 +1,10 @@
 import math
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from sqlalchemy import func, select
+from sqlalchemy import Integer, func, select
+from sqlalchemy.exc import IntegrityError
 
-from app.common.exceptions import DealNotFoundError, CompanyNotFoundError, CompanyBillingDetailsRequiredError, InvoiceNotFoundError, PaymentExceedsInvoiceBalanceError, InvalidInvoiceStatusTransitionError, InvoiceCannotBeCancelledError
+from app.common.exceptions import DealNotFoundError, CompanyNotFoundError, CompanyBillingDetailsRequiredError, InvoiceNotFoundError, PaymentExceedsInvoiceBalanceError, InvalidInvoiceStatusTransitionError, InvoiceCannotBeCancelledError, CustomerStateCodeRequiredError, InvoiceAmountTooLargeError, InvoiceNumberConflictError
 
 from app.db.unit_of_work import UnitOfWork
 from app.modules.invoices.model import Invoice
@@ -12,8 +13,20 @@ from app.modules.invoices.schema import (InvoiceCreate, InvoicePaymentCreate, In
 from app.modules.invoices.repository import InvoiceRepository
 from app.modules.deals.repository import DealRepository
 from app.modules.companies.repository import CompanyRepository
+from app.modules.companies.model import Company
 from app.modules.invoices.payment_model import InvoicePayment
 from app.modules.invoices.pdf_service import InvoicePDFService
+
+# Largest value a Numeric(15, 2) column can hold.
+MAX_AMOUNT = Decimal("9999999999999.99")
+
+# Only these fields may be cleared; the rest are required columns, so an
+# explicit null in a PATCH body means "leave unchanged".
+REQUIRED_INVOICE_FIELDS = ("customer_name",)
+REQUIRED_ITEM_FIELDS = (
+    "description", "quantity", "unit_price", "discount", "gst_rate",
+)
+
 
 class InvoiceService:
 
@@ -86,39 +99,75 @@ class InvoiceService:
         }
 
     @staticmethod
+    def _normalize_state_code(state_code: str | None) -> str:
+
+        code = (state_code or "").strip().lower()
+
+        # GST state codes are two digits: "9" and "09" are the same state.
+        if code.isdigit():
+            code = code.zfill(2)
+
+        return code
+
+    @classmethod
     def _validate_gst_states(
+        cls,
         company_state_code: str | None,
         customer_state_code: str | None
     ) -> bool:
 
-        if not company_state_code:
+        company_code = cls._normalize_state_code(company_state_code)
+        customer_code = cls._normalize_state_code(customer_state_code)
+
+        if not company_code:
             raise CompanyBillingDetailsRequiredError()
 
-        if not customer_state_code:
-            raise CompanyBillingDetailsRequiredError()
+        if not customer_code:
+            raise CustomerStateCodeRequiredError()
 
-        return (
-            company_state_code.strip().lower() == customer_state_code.strip().lower()
-        )
+        return company_code == customer_code
+
+    @staticmethod
+    def _check_amount(amount: Decimal) -> None:
+
+        if amount > MAX_AMOUNT:
+            raise InvoiceAmountTooLargeError()
 
     async def _generate_invoice_number(
         self,
         company_id: int,
+        year: int,
     ) -> str:
+        """Next number in the company's series for the invoice year.
 
-        year = date.today().year
+        Locks the company row until the transaction ends so two invoices
+        created at the same time cannot be given the same number.
+        """
+
+        await self.repo.db.execute(
+            select(Company.id)
+            .where(Company.id == company_id)
+            .with_for_update(key_share=True)
+        )
 
         prefix = f"INV-{year}-"
 
+        sequence = func.substr(
+            Invoice.invoice_number,
+            len(prefix) + 1,
+        ).cast(Integer)
+
+        # Deleted invoices keep their number, so they count here too.
         result = await self.repo.db.execute(
-            select(func.max(Invoice.id)).where(
-                Invoice.company_id == company_id
+            select(func.max(sequence)).where(
+                Invoice.company_id == company_id,
+                Invoice.invoice_number.op("~")(f"^{prefix}[0-9]{{1,9}}$"),
             )
         )
 
-        last_id = result.scalar_one()
+        last_number = result.scalar_one()
 
-        next_number = (last_id or 0) + 1
+        next_number = (last_number or 0) + 1
 
         return f"{prefix}{next_number:04d}"
 
@@ -155,7 +204,8 @@ class InvoiceService:
         # ---------------------------------------------------------
 
         invoice_number = await self._generate_invoice_number(
-            company_id=company_id
+            company_id=company_id,
+            year=data.invoice_date.year,
         )
 
         # ---------------------------------------------------------
@@ -213,125 +263,34 @@ class InvoiceService:
             notes=data.notes,
         )
 
-        subtotal = Decimal("0")
-        total_discount = Decimal("0")
-        taxable_amount = Decimal("0")
-
-        total_cgst = Decimal("0")
-        total_sgst = Decimal("0")
-        total_igst = Decimal("0")
-
         # ---------------------------------------------------------
-        # Calculate Items
+        # Calculate items and totals
         # ---------------------------------------------------------
 
         for item_data in data.items:
-
-            gross_amount = (
-                item_data.quantity *
-                item_data.unit_price
+            invoice.items.append(
+                self._build_invoice_item(
+                    item_data=item_data,
+                    same_state=same_state,
+                )
             )
 
-            item_discount = item_data.discount
-
-            item_taxable = (
-                gross_amount - item_discount
-            )
-
-            if item_taxable < 0:
-                item_taxable = Decimal("0")
-
-            item_taxable = item_taxable.quantize(
-                Decimal("0.01"),
-                rounding=ROUND_HALF_UP,
-            )
-
-            gst = self._calculate_gst(
-                taxable_amount=item_taxable,
-                gst_rate=item_data.gst_rate,
-                same_state=same_state,
-            )
-
-            item_total = (
-                item_taxable +
-                gst["total_tax"]
-            )
-
-            invoice_item = InvoiceItem(
-                description=item_data.description,
-                quantity=item_data.quantity,
-                unit_price=item_data.unit_price,
-                discount=item_discount,
-
-                taxable_amount=item_taxable,
-
-                gst_rate=gst["gst_rate"],
-
-                cgst_rate=gst["cgst_rate"],
-                cgst_amount=gst["cgst_amount"],
-
-                sgst_rate=gst["sgst_rate"],
-                sgst_amount=gst["sgst_amount"],
-
-                igst_rate=gst["igst_rate"],
-                igst_amount=gst["igst_amount"],
-
-                total=item_total,
-            )
-
-            invoice.items.append(invoice_item)
-
-            subtotal += gross_amount
-            total_discount += item_discount
-            taxable_amount += item_taxable
-
-            total_cgst += gst["cgst_amount"]
-            total_sgst += gst["sgst_amount"]
-            total_igst += gst["igst_amount"]
-
-        # ---------------------------------------------------------
-        # Invoice totals
-        # ---------------------------------------------------------
-
-        total_tax = (
-            total_cgst +
-            total_sgst +
-            total_igst
-        )
-
-        grand_total = (
-            taxable_amount +
-            total_tax
-        )
-
-        invoice.subtotal = subtotal.quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP,
-        )
-
-        invoice.discount = total_discount.quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP,
-        )
-
-        invoice.taxable_amount = taxable_amount
-
-        invoice.cgst_amount = total_cgst
-        invoice.sgst_amount = total_sgst
-        invoice.igst_amount = total_igst
-
-        invoice.total_tax = total_tax
-        invoice.grand_total = grand_total
+        await self._recalculate_invoice_totals(invoice)
 
         # ---------------------------------------------------------
         # Save transaction
         # ---------------------------------------------------------
 
-        async with self.uow:
+        try:
+            async with self.uow:
 
-            await self.repo.create(invoice)
+                await self.repo.create(invoice)
 
-            await self.repo.flush()
+                await self.repo.flush()
+        except IntegrityError as exc:
+            if "uq_invoices_company_invoice_number" in str(exc.orig):
+                raise InvoiceNumberConflictError() from exc
+            raise
 
         return await self.repo.get_by_id(invoice.id)
 
@@ -342,8 +301,11 @@ class InvoiceService:
         company_id: int,
     ) -> InvoicePayment:
 
+        # Lock the invoice so two payments recorded at the same time are
+        # checked against the balance one after the other.
         invoice = await self.repo.get_by_id(
-            invoice_id
+            invoice_id,
+            for_update=True,
         )
 
         if not invoice or invoice.company_id != company_id:
@@ -505,6 +467,11 @@ class InvoiceService:
         if invoice.status != 1:
             raise InvalidInvoiceStatusTransitionError()
 
+        if invoice.grand_total <= Decimal("0"):
+            raise InvalidInvoiceStatusTransitionError(
+                "An invoice with a zero total cannot be issued"
+            )
+
         invoice.status = 2
 
         async with self.uow:
@@ -588,6 +555,9 @@ class InvoiceService:
             total_tax
         )
 
+        self._check_amount(subtotal)
+        self._check_amount(grand_total)
+
         invoice.subtotal = subtotal.quantize(
             Decimal("0.01"),
             rounding=ROUND_HALF_UP,
@@ -628,34 +598,35 @@ class InvoiceService:
             rounding=ROUND_HALF_UP,
         )
 
-    def _build_invoice_item(
+    def _apply_item_amounts(
         self,
-        item_data,
+        item: InvoiceItem,
         same_state: bool,
-    ) -> InvoiceItem:
+    ) -> None:
+        """Work out taxable amount, GST split and total for one item."""
 
         gross_amount = (
-            item_data.quantity *
-            item_data.unit_price
+            item.quantity *
+            item.unit_price
         )
 
-        item_discount = item_data.discount
+        self._check_amount(gross_amount)
+
+        if item.discount > gross_amount:
+            raise InvalidInvoiceStatusTransitionError(
+                "Discount cannot be more than quantity x unit price"
+            )
 
         item_taxable = (
-            gross_amount - item_discount
-        )
-
-        if item_taxable < Decimal("0"):
-            item_taxable = Decimal("0")
-
-        item_taxable = item_taxable.quantize(
+            gross_amount - item.discount
+        ).quantize(
             Decimal("0.01"),
             rounding=ROUND_HALF_UP,
         )
 
         gst = self._calculate_gst(
             taxable_amount=item_taxable,
-            gst_rate=item_data.gst_rate,
+            gst_rate=item.gst_rate,
             same_state=same_state,
         )
 
@@ -664,27 +635,40 @@ class InvoiceService:
             gst["total_tax"]
         )
 
-        return InvoiceItem(
+        self._check_amount(item_total)
+
+        item.taxable_amount = item_taxable
+
+        item.gst_rate = gst["gst_rate"]
+
+        item.cgst_rate = gst["cgst_rate"]
+        item.cgst_amount = gst["cgst_amount"]
+
+        item.sgst_rate = gst["sgst_rate"]
+        item.sgst_amount = gst["sgst_amount"]
+
+        item.igst_rate = gst["igst_rate"]
+        item.igst_amount = gst["igst_amount"]
+
+        item.total = item_total
+
+    def _build_invoice_item(
+        self,
+        item_data,
+        same_state: bool,
+    ) -> InvoiceItem:
+
+        item = InvoiceItem(
             description=item_data.description,
             quantity=item_data.quantity,
             unit_price=item_data.unit_price,
-            discount=item_discount,
-
-            taxable_amount=item_taxable,
-
-            gst_rate=gst["gst_rate"],
-
-            cgst_rate=gst["cgst_rate"],
-            cgst_amount=gst["cgst_amount"],
-
-            sgst_rate=gst["sgst_rate"],
-            sgst_amount=gst["sgst_amount"],
-
-            igst_rate=gst["igst_rate"],
-            igst_amount=gst["igst_amount"],
-
-            total=item_total,
+            discount=item_data.discount,
+            gst_rate=item_data.gst_rate,
         )
+
+        self._apply_item_amounts(item, same_state)
+
+        return item
 
     async def add_invoice_item(
         self,
@@ -763,6 +747,8 @@ class InvoiceService:
         )
 
         for field, value in update_data.items():
+            if value is None and field in REQUIRED_ITEM_FIELDS:
+                continue
             setattr(item, field, value)
 
         same_state = self._validate_gst_states(
@@ -771,43 +757,7 @@ class InvoiceService:
         )
 
         # Recalculate the item after changes
-        gross_amount = (
-            item.quantity * item.unit_price
-        )
-
-        item_taxable = (
-            gross_amount - item.discount
-        )
-
-        if item_taxable < Decimal("0"):
-            item_taxable = Decimal("0")
-
-        item_taxable = item_taxable.quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP,
-        )
-
-        gst = self._calculate_gst(
-            taxable_amount=item_taxable,
-            gst_rate=item.gst_rate,
-            same_state=same_state,
-        )
-
-        item.taxable_amount = item_taxable
-
-        item.cgst_rate = gst["cgst_rate"]
-        item.cgst_amount = gst["cgst_amount"]
-
-        item.sgst_rate = gst["sgst_rate"]
-        item.sgst_amount = gst["sgst_amount"]
-
-        item.igst_rate = gst["igst_rate"]
-        item.igst_amount = gst["igst_amount"]
-
-        item.total = (
-            item_taxable +
-            gst["total_tax"]
-        )
+        self._apply_item_amounts(item, same_state)
 
         await self._recalculate_invoice_totals(
             invoice
@@ -893,8 +843,34 @@ class InvoiceService:
             exclude={"items"},
         )
 
+        state_code_changed = (
+            "customer_state_code" in update_data
+            and self._normalize_state_code(update_data["customer_state_code"])
+            != self._normalize_state_code(invoice.customer_state_code)
+        )
+
         for field, value in update_data.items():
+            if value is None and field in REQUIRED_INVOICE_FIELDS:
+                continue
             setattr(invoice, field, value)
+
+        if invoice.due_date and invoice.due_date < invoice.invoice_date:
+            raise InvalidInvoiceStatusTransitionError(
+                "Due date cannot be before the invoice date"
+            )
+
+        if data.items is None and state_code_changed:
+            # A different customer state can switch the tax between
+            # CGST+SGST and IGST, so every item has to be worked out again.
+            same_state = self._validate_gst_states(
+                company_state_code=invoice.company_state_code,
+                customer_state_code=invoice.customer_state_code,
+            )
+
+            for item in invoice.items:
+                self._apply_item_amounts(item, same_state)
+
+            await self._recalculate_invoice_totals(invoice)
 
         if data.items is not None:
             existing_items = {item.id: item for item in invoice.items}
@@ -921,13 +897,12 @@ class InvoiceService:
             for item_data in data.items:
                 if item_data.id:
                     item = existing_items[item_data.id]
-                    replacement = self._build_invoice_item(item_data, same_state)
                     for field in (
                         "description", "quantity", "unit_price", "discount",
-                        "taxable_amount", "gst_rate", "cgst_rate", "cgst_amount",
-                        "sgst_rate", "sgst_amount", "igst_rate", "igst_amount", "total",
+                        "gst_rate",
                     ):
-                        setattr(item, field, getattr(replacement, field))
+                        setattr(item, field, getattr(item_data, field))
+                    self._apply_item_amounts(item, same_state)
                 else:
                     invoice.items.append(
                         self._build_invoice_item(item_data, same_state)
@@ -955,14 +930,9 @@ class InvoiceService:
         if not invoice or invoice.company_id != company_id:
             raise InvoiceNotFoundError()
 
-        # Don't delete invoices that have payments
-        total_paid = await self.repo.get_total_paid(
-            invoice_id
-        )
-
-        if Decimal(total_paid) > Decimal("0"):
+        if invoice.status != 1:
             raise InvalidInvoiceStatusTransitionError(
-                "Invoice with payments cannot be deleted"
+                "Only draft invoices can be deleted. Cancel this invoice instead."
             )
 
         async with self.uow:

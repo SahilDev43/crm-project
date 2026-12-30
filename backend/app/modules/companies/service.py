@@ -33,6 +33,9 @@ class CompanyService:
         if existing:
             raise CompanyAlreadyExistsError()
 
+        # A soft-deleted company may still hold this name in the unique index.
+        await self.repo.release_deleted_name(data.name)
+
         company = Company(
             name=data.name,
             company_address=data.company_address,
@@ -101,14 +104,14 @@ class CompanyService:
 
         update_data = data.model_dump(exclude_unset=True)
 
-        for field, value in update_data.items():
-            setattr(company, field, value)
-
         if "name" in update_data:
             existing = await self.repo.get_by_name(update_data["name"])
 
             if existing and existing.id != company.id:
                 raise CompanyAlreadyExistsError()
+
+            if update_data["name"] != company.name:
+                await self.repo.release_deleted_name(update_data["name"])
 
         for field, value in update_data.items():
             setattr(company, field, value)

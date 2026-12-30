@@ -1,7 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.db.base_repository import BaseRepository
 from app.modules.roles.model import Role
+from app.modules.users.model import User
 
 class RoleRepository(BaseRepository):
 
@@ -30,6 +31,15 @@ class RoleRepository(BaseRepository):
 
     async def update(self, role: Role) -> Role:
         return role
+
+    async def count_users(self, role_id: int) -> int:
+        result = await self.db.execute(
+            select(func.count(User.id)).where(
+                User.role_id == role_id,
+                User.is_deleted.is_(False),
+            )
+        )
+        return int(result.scalar_one())
 
     async def delete(self, role: Role) -> None:
         await self.db.delete(role)

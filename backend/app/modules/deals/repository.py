@@ -87,7 +87,7 @@ class DealRepository(BaseRepository):
         # Pagination
         offset = (page - 1) * page_size
 
-        query = query.order_by(Deal.id).offset(offset).limit(page_size)
+        query = query.order_by(Deal.id.desc()).offset(offset).limit(page_size)
 
         result = await self.db.execute(query)
 
@@ -107,6 +107,20 @@ class DealRepository(BaseRepository):
         # deal, so the foreign key blocks the delete either way.
         result = await self.db.execute(
             select(Invoice.id).where(Invoice.deal_id == deal_id).limit(1)
+        )
+
+        return result.scalar_one_or_none() is not None
+
+    async def has_other_deals_for_lead(
+        self,
+        lead_id: int,
+        exclude_deal_id: int,
+    ) -> bool:
+        result = await self.db.execute(
+            select(Deal.id).where(
+                Deal.lead_id == lead_id,
+                Deal.id != exclude_deal_id,
+            ).limit(1)
         )
 
         return result.scalar_one_or_none() is not None

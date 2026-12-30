@@ -1,6 +1,11 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+import logging
+
+import asyncpg
+
+from fastapi import Depends, FastAPI, Request
+from sqlalchemy.exc import DataError, DBAPIError, IntegrityError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.services.openai_service import AskAiError, answer_question
@@ -11,11 +16,14 @@ from app.common.exceptions import AppException
 from app.core.config import settings
 from app.core.cors import PathAwareCORSMiddleware
 from app.core.logging import configure_logging
+from app.core.jwt import get_current_user
 from app.core.scheduler import shutdown_scheduler, start_scheduler
 from app.db.health import check_database
 
 
 configure_logging()
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -43,7 +51,9 @@ app = FastAPI(
 )
 
 
-@app.get("/ask-ai")
+# The assistant answers from live CRM data (leads, deals, invoices,
+# salaries), so it must never be reachable without a logged-in user.
+@app.get("/ask-ai", dependencies=[Depends(get_current_user)])
 async def ask(question: str):
 
     try:
@@ -63,9 +73,7 @@ async def ask(question: str):
 app.add_middleware(
     PathAwareCORSMiddleware,
     public_prefix=f"{settings.API_V1_STR}/public",
-    private_origins=[
-        "http://localhost:5173"
-    ],
+    private_origins=settings.cors_origins,
 )
 
 # Serve uploaded files
@@ -96,6 +104,67 @@ async def app_exception_handler(
             "detail": exc.detail
         },
     )
+
+# Database errors that slipped past service-level validation.  Without these
+# the client only sees a bare 500 and cannot tell what was wrong.
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(
+    request: Request,
+    exc: IntegrityError,
+) -> JSONResponse:
+
+    logger.warning("Integrity error on %s %s: %s", request.method, request.url.path, exc.orig)
+
+    message = str(exc.orig).lower()
+
+    if "foreign key" in message or "foreignkeyviolation" in message:
+        detail = "This record is linked to other records, or refers to one that does not exist."
+    elif "not-null" in message or "notnullviolation" in message:
+        detail = "A required value is missing."
+    else:
+        detail = "A record with these details already exists."
+
+    return JSONResponse(
+        status_code=409,
+        content={"detail": detail},
+    )
+
+
+@app.exception_handler(DBAPIError)
+async def database_error_handler(
+    request: Request,
+    exc: DBAPIError,
+) -> JSONResponse:
+
+    logger.exception("Database error on %s %s", request.method, request.url.path)
+
+    # asyncpg raises DataError for values the column cannot hold (number out
+    # of range, text too long, invalid characters) - that is bad input.
+    driver_error = getattr(exc.orig, "__cause__", None)
+
+    if isinstance(exc, DataError) or isinstance(driver_error, asyncpg.DataError):
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "One of the values sent is invalid or too long."},
+        )
+
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Something went wrong while saving. Please try again."},
+    )
+
+
+@app.middleware("http")
+async def storage_security_headers(request: Request, call_next):
+    response = await call_next(request)
+
+    # Uploaded files must be shown as what they claim to be, never sniffed
+    # into HTML/script by the browser.
+    if request.url.path.startswith("/storage/"):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
+
 
 @app.get("/")
 async def root():

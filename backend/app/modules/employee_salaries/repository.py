@@ -165,9 +165,12 @@ class EmployeeSalaryRepository(BaseRepository):
             )
         )
 
-        result = await self.db.execute(query)
+        # A new period can overlap several existing ones; one is enough.
+        result = await self.db.execute(
+            query.limit(1)
+        )
 
-        return result.scalar_one_or_none()
+        return result.scalars().first()
 
     async def create(
         self,

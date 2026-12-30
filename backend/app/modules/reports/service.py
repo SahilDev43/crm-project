@@ -548,8 +548,6 @@ class ReportService:
             for r in rows
         ]
 
-        if sort_by == "win_rate":
-            items.sort(key=lambda i: i["win_rate"], reverse=True)
 
         return _paginate(items, total, page, page_size)
 

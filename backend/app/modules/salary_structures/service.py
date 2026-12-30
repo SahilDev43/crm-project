@@ -20,6 +20,12 @@ from app.common.exceptions import (
     ComponentBaseNotAllowedError,
     NegativeComponentValueError,
     SalaryStructureComponentNotFoundError,
+    SalaryStructureInUseError,
+    SalaryStructureComponentInUseError,
+    InvalidPercentageValueError,
+    BaseComponentSelfReferenceError,
+    BaseComponentNotInStructureError,
+    GrossBasedBaseComponentError,
 )
 
 from app.modules.salary_components.model import SalaryComponent
@@ -155,7 +161,8 @@ class SalaryStructureService:
         if data.name is not None:
             structure.name = data.name.strip()
 
-        if data.description is not None:
+        # Sending null clears the description.
+        if "description" in data.model_fields_set:
             structure.description = data.description
 
         if data.is_active is not None:
@@ -178,6 +185,11 @@ class SalaryStructureService:
             structure_id=structure_id,
             company_id=company_id,
         )
+
+        if await self.repository.has_employee_salaries(
+            structure.id
+        ):
+            raise SalaryStructureInUseError()
 
         await self.repository.delete(structure)
 
@@ -215,10 +227,11 @@ class SalaryStructureService:
             .get_structure_component_by_salary_component(
                 structure_id=structure_id,
                 salary_component_id=data.salary_component_id,
+                include_deleted=True,
             )
         )
 
-        if existing:
+        if existing and not existing.is_deleted:
             raise SalaryStructureComponentExistsError()
 
         component_result = await self.repository.db.execute(
@@ -272,23 +285,77 @@ class SalaryStructureService:
         if data.value < Decimal("0"):
             raise NegativeComponentValueError()
 
-        structure_component = (
-            SalaryStructureComponent(
-                salary_structure_id=structure_id,
-                salary_component_id=data.salary_component_id,
-                calculation_type=data.calculation_type,
-                calculation_base=data.calculation_base,
-                calculation_base_component_id=(
-                    data.calculation_base_component_id
-                ),
-                value=data.value,
-                is_active=data.is_active,
-            )
-        )
+        if (
+            data.calculation_type == CalculationType.PERCENTAGE
+            and data.value > Decimal("100")
+        ):
+            raise InvalidPercentageValueError()
 
-        await self.repository.add_component(
-            structure_component
-        )
+        if data.calculation_base == CalculationBase.COMPONENT:
+
+            if (
+                data.calculation_base_component_id
+                == data.salary_component_id
+            ):
+                raise BaseComponentSelfReferenceError()
+
+            base_rule = (
+                await self.repository
+                .get_structure_component_by_salary_component(
+                    structure_id=structure_id,
+                    salary_component_id=(
+                        data.calculation_base_component_id
+                    ),
+                )
+            )
+
+            if not base_rule or not base_rule.is_active:
+                raise BaseComponentNotInStructureError()
+
+            # Gross is only known after every other component has been
+            # calculated, so nothing can be derived from a gross-based one.
+            if base_rule.calculation_base == CalculationBase.GROSS:
+                raise GrossBasedBaseComponentError()
+
+        if existing:
+
+            # This component was removed from the structure earlier and
+            # the unique constraint still holds its row, so bring it back
+            # with the new rule.
+            structure_component = existing
+
+            structure_component.calculation_type = (
+                data.calculation_type
+            )
+            structure_component.calculation_base = (
+                data.calculation_base
+            )
+            structure_component.calculation_base_component_id = (
+                data.calculation_base_component_id
+            )
+            structure_component.value = data.value
+            structure_component.is_active = data.is_active
+            structure_component.is_deleted = False
+
+        else:
+
+            structure_component = (
+                SalaryStructureComponent(
+                    salary_structure_id=structure_id,
+                    salary_component_id=data.salary_component_id,
+                    calculation_type=data.calculation_type,
+                    calculation_base=data.calculation_base,
+                    calculation_base_component_id=(
+                        data.calculation_base_component_id
+                    ),
+                    value=data.value,
+                    is_active=data.is_active,
+                )
+            )
+
+            await self.repository.add_component(
+                structure_component
+            )
 
         await self.repository.db.commit()
         await self.repository.db.refresh(
@@ -316,6 +383,12 @@ class SalaryStructureService:
 
         if not component:
             raise SalaryStructureComponentNotFoundError()
+
+        if await self.repository.is_base_for_other_components(
+            structure_id=structure_id,
+            salary_component_id=component.salary_component_id,
+        ):
+            raise SalaryStructureComponentInUseError()
 
         await self.repository.remove_component(
             component

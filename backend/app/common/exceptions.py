@@ -372,7 +372,10 @@ class PayrollAlreadyPaidError(AppException):
 class CompanyBillingDetailsRequiredError(AppException):
     """Raised when company billing/state details are missing for an invoice."""
     status_code = status.HTTP_400_BAD_REQUEST
-    detail  = "Company billing/state details are required for invoice generationn"
+    detail = (
+        "Your company's state and state code are missing. Add them in "
+        "company settings before creating invoices."
+    )
 
 class InvoiceNotFoundError(AppException):
     """Raised when an invoice is not found."""
@@ -403,3 +406,121 @@ class InvalidReportFilterError(AppException):
     """Raised when a report query parameter has an unsupported value."""
     status_code = status.HTTP_400_BAD_REQUEST
     detail = "Invalid report filter"
+
+class PayrollNotProcessedError(AppException):
+    """Raised when paying a payroll that is not in the processed state."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Only a processed payroll can be marked as paid"
+
+
+class NegativeNetSalaryError(AppException):
+    """Raised when deductions exceed earnings for a payroll."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = (
+        "Deductions exceed earnings for this employee, so the net salary "
+        "would be negative. Review the salary structure before processing."
+    )
+
+
+class InvalidPercentageValueError(AppException):
+    """Raised when a percentage rule value is outside 0-100."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Percentage must be between 0 and 100"
+
+
+class BaseComponentSelfReferenceError(AppException):
+    """Raised when a rule uses its own component as the base."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "A component cannot be calculated as a percentage of itself"
+
+
+class BaseComponentNotInStructureError(AppException):
+    """Raised when the base component is not an active rule of the structure."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Base component must first be added to this salary structure"
+
+
+class GrossBasedBaseComponentError(AppException):
+    """Raised when the base component is itself a percentage of gross."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = (
+        "Base component is calculated from gross salary, so it cannot be "
+        "used as the base for another component"
+    )
+
+
+class SalaryComponentInUseError(AppException):
+    """Raised when deleting a component still used by a salary structure."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = (
+        "Salary component is used in a salary structure. Remove it from "
+        "the structure before deleting it."
+    )
+
+
+class SalaryStructureInUseError(AppException):
+    """Raised when deleting a structure assigned to employees."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = (
+        "Salary structure is assigned to employees. Reassign or remove "
+        "their salary records before deleting it."
+    )
+
+
+class CustomerStateCodeRequiredError(AppException):
+    """Raised when an invoice has no customer state code to work out GST."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Customer state code is required to calculate GST"
+
+
+class InvoiceAmountTooLargeError(AppException):
+    """Raised when an invoice amount does not fit the stored precision."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Invoice amount is too large"
+
+
+class InvoiceNumberConflictError(AppException):
+    """Raised when a unique invoice number could not be allocated."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Could not allocate an invoice number. Please try again."
+
+
+class DealCompanyChangeNotAllowedError(AppException):
+    """Raised when changing the company of a deal that has invoices."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = "The company cannot be changed because this deal has invoices"
+
+
+class LeadCompanyMismatchError(AppException):
+    """Raised when a deal is linked to a lead of another company."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "The selected lead belongs to a different company than the deal"
+
+
+class UserInactiveError(AppException):
+    """Raised when an inactive user is selected for a deal."""
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "The selected user is inactive"
+
+
+class RoleInUseError(AppException):
+    """Raised when deleting a role that is still assigned to users."""
+
+    status_code = status.HTTP_409_CONFLICT
+    detail = "This role is assigned to users. Move them to another role before deleting it."
+
+
+class SelfActionNotAllowedError(AppException):
+    """Raised when a user tries to delete or deactivate their own account."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "You cannot delete or deactivate your own account"
+
+
+class SalaryStructureComponentInUseError(AppException):
+    """Raised when removing a rule another rule in the structure is based on."""
+    status_code = status.HTTP_409_CONFLICT
+    detail = (
+        "Another component in this structure is calculated from this one. "
+        "Remove that component first."
+    )

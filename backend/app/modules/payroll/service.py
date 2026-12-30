@@ -1,7 +1,11 @@
 import math 
 
 from decimal import Decimal, ROUND_HALF_UP
-from datetime import date
+from datetime import date, datetime
+
+from sqlalchemy.exc import IntegrityError
+
+from app.core.timezone import BUSINESS_TIMEZONE
 
 from app.common.constants.payroll import (
     CalculationType,
@@ -19,11 +23,13 @@ from app.common.exceptions import (
     InvalidComponentTypeError,
     CircularSalaryComponentDependencyError,
     SalaryComponentNotFoundError,
-    GrossBasedCalculationNotSupportedError,
+    GrossBasedBaseComponentError,
+    NegativeNetSalaryError,
     EmployeeSalaryNotFoundError,
     SalaryStructureNoActiveComponentsError,
     PayrollNotFoundError,
     PayrollAlreadyPaidError,
+    PayrollNotProcessedError,
 )
 
 from app.modules.payroll.schema import (
@@ -219,8 +225,16 @@ class PayrollCalculationService:
                             base_component_id
                         )
 
+                    elif (
+                        component.calculation_base
+                        == CalculationBase.GROSS
+                    ):
+                        # Only reached through another rule that uses
+                        # this one as its base: gross is not known yet.
+                        raise GrossBasedBaseComponentError()
+
                     else:
-                        raise GrossBasedCalculationNotSupportedError()
+                        raise InvalidCalculationBaseError()
 
                     amount = PayrollCalculationService.calculate_percentage(
                         base_amount=base_amount,
@@ -239,6 +253,18 @@ class PayrollCalculationService:
                 return amount
 
             for component in structure_components:
+
+                # Gross-based rules need the gross total, so they are
+                # calculated afterwards in
+                # calculate_gross_based_components.
+                if (
+                    component.calculation_type
+                    == CalculationType.PERCENTAGE
+                    and component.calculation_base
+                    == CalculationBase.GROSS
+                ):
+                    continue
+
                 calculate_component(
                     component.salary_component_id
                 )
@@ -361,6 +387,7 @@ class PayrollService:
             in employee_salary.salary_structure.components
             if (
                 component.is_active
+                and not component.is_deleted
                 and component.salary_component.is_active
                 and not component.salary_component.is_deleted
             )
@@ -429,6 +456,9 @@ class PayrollService:
             )
         )
 
+        if net_salary < Decimal("0"):
+            raise NegativeNetSalaryError()
+
         # --------------------------------
         # 4. Create payroll
         # --------------------------------
@@ -445,42 +475,52 @@ class PayrollService:
             status=PayrollStatus.PROCESSED,
         )
 
-        await self.repository.create(payroll)
+        # The unique constraint on (user, month, year) is the final guard
+        # against two requests processing the same period at once.
+        try:
 
-        # --------------------------------
-        # 5. Create payroll item snapshots
-        # --------------------------------
+            await self.repository.create(payroll)
 
-        for component in structure_components:
+            # --------------------------------
+            # 5. Create payroll item snapshots
+            # --------------------------------
 
-            amount = component_amounts[
-                component.salary_component_id
-            ]
+            for component in structure_components:
 
-            item = PayrollItem(
-                payroll_id=payroll.id,
-                salary_component_id=(
+                amount = component_amounts[
                     component.salary_component_id
-                ),
-                component_name=(
-                    component.salary_component.name
-                ),
-                component_code=(
-                    component.salary_component.code
-                ),
-                component_type=(
-                    component.salary_component.component_type
-                ),
-                calculation_type=(
-                    component.calculation_type
-                ),
-                calculation_value=component.value,
-                calculated_amount=amount,
-            )
+                ]
 
-            await self.repository.create_item(item)
+                item = PayrollItem(
+                    payroll_id=payroll.id,
+                    salary_component_id=(
+                        component.salary_component_id
+                    ),
+                    component_name=(
+                        component.salary_component.name
+                    ),
+                    component_code=(
+                        component.salary_component.code
+                    ),
+                    component_type=(
+                        component.salary_component.component_type
+                    ),
+                    calculation_type=(
+                        component.calculation_type
+                    ),
+                    calculation_value=component.value,
+                    calculated_amount=amount,
+                )
 
-        await self.repository.db.commit()
+                await self.repository.create_item(item)
+
+            await self.repository.db.commit()
+
+        except IntegrityError:
+
+            await self.repository.db.rollback()
+
+            raise PayrollAlreadyExistsError()
 
         await self.repository.db.refresh(
             payroll
@@ -592,8 +632,13 @@ class PayrollService:
         if payroll.status == PayrollStatus.PAID:
             raise PayrollAlreadyPaidError()
 
+        if payroll.status != PayrollStatus.PROCESSED:
+            raise PayrollNotProcessedError()
+
         payroll.status = PayrollStatus.PAID
-        payroll.paid_at = date.today()
+        payroll.paid_at = datetime.now(
+            BUSINESS_TIMEZONE
+        ).date()
 
         await self.repository.db.commit()
         await self.repository.db.refresh(payroll)
@@ -615,7 +660,12 @@ class PayrollService:
         if not payroll:
             raise PayrollNotFoundError()
 
-        payroll.remarks = data.remarks
+        # Only touch fields the client actually sent, so an empty body
+        # does not wipe existing remarks.
+        changes = data.model_dump(exclude_unset=True)
+
+        if "remarks" in changes:
+            payroll.remarks = changes["remarks"]
 
         await self.repository.db.commit()
         await self.repository.db.refresh(payroll)

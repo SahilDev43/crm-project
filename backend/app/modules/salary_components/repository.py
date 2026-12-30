@@ -1,7 +1,11 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.db.base_repository import BaseRepository
 from app.modules.salary_components.model import SalaryComponent
+from app.modules.salary_structures.component_model import (
+    SalaryStructureComponent,
+)
+from app.modules.salary_structures.model import SalaryStructure
 
 
 class SalaryComponentRepository(BaseRepository):
@@ -23,16 +27,50 @@ class SalaryComponentRepository(BaseRepository):
     async def get_by_code(
         self,
         code: str,
+        include_deleted: bool = False,
     ) -> SalaryComponent | None:
 
-        result = await self.db.execute(
-            select(SalaryComponent).where(
-                SalaryComponent.code == code,
-                SalaryComponent.is_deleted.is_(False),
-            )
+        query = select(SalaryComponent).where(
+            SalaryComponent.code == code,
         )
 
+        # The unique index on code also covers soft-deleted rows.
+        if not include_deleted:
+            query = query.where(
+                SalaryComponent.is_deleted.is_(False)
+            )
+
+        result = await self.db.execute(query)
+
         return result.scalar_one_or_none()
+
+    async def is_used_in_structures(
+        self,
+        component_id: int,
+    ) -> bool:
+
+        result = await self.db.execute(
+            select(SalaryStructureComponent.id)
+            .join(
+                SalaryStructure,
+                SalaryStructure.id
+                == SalaryStructureComponent.salary_structure_id,
+            )
+            .where(
+                or_(
+                    SalaryStructureComponent.salary_component_id
+                    == component_id,
+                    SalaryStructureComponent
+                    .calculation_base_component_id
+                    == component_id,
+                ),
+                SalaryStructureComponent.is_deleted.is_(False),
+                SalaryStructure.is_deleted.is_(False),
+            )
+            .limit(1)
+        )
+
+        return result.first() is not None
 
     async def get_all(
         self,

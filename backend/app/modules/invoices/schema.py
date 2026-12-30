@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ---------------------------------------------------------
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # ---------------------------------------------------------
 
 class InvoiceItemCreate(BaseModel):
-    description: str
+    description: str = Field(min_length=1)
 
     quantity: Decimal = Field(
         default=1,
@@ -116,15 +116,15 @@ class InvoiceCreate(BaseModel):
     invoice_date: date
     due_date: date | None = None
 
-    customer_name: str
-    customer_company: str | None = None
-    customer_email: str | None = None
-    customer_phone: str | None = None
+    customer_name: str = Field(min_length=1, max_length=255)
+    customer_company: str | None = Field(default=None, max_length=255)
+    customer_email: str | None = Field(default=None, max_length=255)
+    customer_phone: str | None = Field(default=None, max_length=255)
     customer_address: str | None = None
 
-    customer_state: str | None = None
-    customer_state_code: str | None = None
-    customer_gstin: str | None = None
+    customer_state: str | None = Field(default=None, max_length=100)
+    customer_state_code: str | None = Field(default=None, max_length=10)
+    customer_gstin: str | None = Field(default=None, max_length=20)
 
     notes: str | None = None
 
@@ -132,19 +132,30 @@ class InvoiceCreate(BaseModel):
         min_length=1
     )
 
+    @model_validator(mode="after")
+    def due_date_not_before_invoice_date(self):
+        if self.due_date and self.due_date < self.invoice_date:
+            raise ValueError("Due date cannot be before the invoice date")
+
+        return self
+
 
 class InvoiceUpdate(BaseModel):
     due_date: date | None = None
 
-    customer_name: str | None = None
-    customer_company: str | None = None
-    customer_email: str | None = None
-    customer_phone: str | None = None
+    customer_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=255,
+    )
+    customer_company: str | None = Field(default=None, max_length=255)
+    customer_email: str | None = Field(default=None, max_length=255)
+    customer_phone: str | None = Field(default=None, max_length=255)
     customer_address: str | None = None
 
-    customer_state: str | None = None
-    customer_state_code: str | None = None
-    customer_gstin: str | None = None
+    customer_state: str | None = Field(default=None, max_length=100)
+    customer_state_code: str | None = Field(default=None, max_length=10)
+    customer_gstin: str | None = Field(default=None, max_length=20)
 
     notes: str | None = None
 
@@ -226,9 +237,9 @@ class InvoicePaymentCreate(BaseModel):
         decimal_places=2,
     )
 
-    payment_method: str
+    payment_method: str = Field(min_length=1, max_length=50)
 
-    transaction_reference: str | None = None
+    transaction_reference: str | None = Field(default=None, max_length=255)
     remarks: str | None = None
 
 

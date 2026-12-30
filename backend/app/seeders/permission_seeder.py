@@ -226,6 +226,36 @@ class PermissionSeeder(BaseSeeder):
             "description": "Change deal status"
         },
 
+        #Invoices
+        {
+            "name": "invoices.view",
+            "description": "View invoices"
+        },
+        {
+            "name": "invoices.create",
+            "description": "Create invoices"
+        },
+        {
+            "name": "invoices.update",
+            "description": "Update draft invoices"
+        },
+        {
+            "name": "invoices.delete",
+            "description": "Delete draft invoices"
+        },
+        {
+            "name": "invoices.issue",
+            "description": "Issue invoices"
+        },
+        {
+            "name": "invoices.cancel",
+            "description": "Cancel invoices"
+        },
+        {
+            "name": "invoices.payments",
+            "description": "Record invoice payments"
+        },
+
         #Teams
         {
             "name": "teams.view",

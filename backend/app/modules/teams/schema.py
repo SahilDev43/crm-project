@@ -1,11 +1,13 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.common.schemas import PatchSchema
 
 
 class TeamBase(BaseModel):
     company_id: int
-    name: str
+    name: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     is_active: bool = True
 
@@ -14,8 +16,10 @@ class TeamCreate(TeamBase):
     pass
 
 
-class TeamUpdate(BaseModel):
-    name: str | None = None
+class TeamUpdate(PatchSchema):
+    NULLABLE_FIELDS = frozenset({"description"})
+
+    name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     is_active: bool | None = None
 

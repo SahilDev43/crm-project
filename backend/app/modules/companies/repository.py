@@ -24,6 +24,18 @@ class CompanyRepository(BaseRepository):
 
         return result.scalar_one_or_none()
 
+    async def release_deleted_name(self, name: str) -> None:
+        """Free a name still held by a soft-deleted company."""
+        result = await self.db.execute(select(Company).where(
+            Company.name == name,
+            Company.is_deleted.is_(True)
+        ))
+
+        for company in result.scalars().all():
+            company.name = f"{company.name} (deleted #{company.id})"[:255]
+
+        await self.db.flush()
+
     async def get_all(
         self,
         search: str | None = None,

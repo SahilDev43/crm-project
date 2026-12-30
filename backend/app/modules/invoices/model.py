@@ -9,6 +9,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -19,6 +20,14 @@ from app.db.mixins import TimestampMixin, SoftDeleteMixin
 
 class Invoice(Base, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "invoices"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "invoice_number",
+            name="uq_invoices_company_invoice_number",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -38,10 +47,10 @@ class Invoice(Base, TimestampMixin, SoftDeleteMixin):
     )
 
     # Invoice information
+    # Unique per company (see __table_args__): each company has its own series.
     invoice_number: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
-        unique=True,
         index=True,
     )
 

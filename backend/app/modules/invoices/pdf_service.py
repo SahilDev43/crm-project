@@ -1,5 +1,6 @@
 from decimal import Decimal
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -13,6 +14,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.common.constants.invoice import InvoiceStatus
 from app.modules.invoices.model import Invoice
 
 
@@ -20,7 +22,8 @@ class InvoicePDFService:
 
     @staticmethod
     def _money(value: Decimal) -> str:
-        return f"₹{Decimal(value):,.2f}"
+        # The built-in PDF fonts have no rupee glyph, so spell it out.
+        return f"Rs. {Decimal(value):,.2f}"
 
     @staticmethod
     def generate(invoice: Invoice) -> BytesIO:
@@ -76,7 +79,7 @@ class InvoicePDFService:
 
         story.append(
             Paragraph(
-                invoice.company_name,
+                escape(invoice.company_name),
                 title_style,
             )
         )
@@ -106,7 +109,7 @@ class InvoicePDFService:
         for detail in company_details:
             story.append(
                 Paragraph(
-                    detail,
+                    escape(detail),
                     normal_style,
                 )
             )
@@ -132,7 +135,10 @@ class InvoicePDFService:
                     else "-"
                 ),
                 Paragraph("<b>Status</b>", normal_style),
-                str(invoice.status),
+                InvoiceStatus.LABELS.get(
+                    invoice.status,
+                    str(invoice.status),
+                ),
             ],
         ]
 
@@ -174,17 +180,17 @@ class InvoicePDFService:
         )
 
         customer_details = [
-            f"<b>{invoice.customer_name}</b>"
+            f"<b>{escape(invoice.customer_name)}</b>"
         ]
 
         if invoice.customer_company:
             customer_details.append(
-                invoice.customer_company
+                escape(invoice.customer_company)
             )
 
         if invoice.customer_address:
             customer_details.append(
-                invoice.customer_address
+                escape(invoice.customer_address)
             )
 
         if invoice.customer_state:
@@ -195,11 +201,11 @@ class InvoicePDFService:
                     f" - {invoice.customer_state_code}"
                 )
 
-            customer_details.append(state_text)
+            customer_details.append(escape(state_text))
 
         if invoice.customer_gstin:
             customer_details.append(
-                f"GSTIN: {invoice.customer_gstin}"
+                escape(f"GSTIN: {invoice.customer_gstin}")
             )
 
         for detail in customer_details:
@@ -233,7 +239,7 @@ class InvoicePDFService:
             item_rows.append(
                 [
                     Paragraph(
-                        item.description,
+                        escape(item.description),
                         small_style,
                     ),
                     str(item.quantity),
@@ -443,7 +449,7 @@ class InvoicePDFService:
             story.append(Spacer(1, 8 * mm))
             story.append(
                 Paragraph(
-                    f"<b>Notes:</b> {invoice.notes}",
+                    f"<b>Notes:</b> {escape(invoice.notes)}",
                     normal_style,
                 )
             )

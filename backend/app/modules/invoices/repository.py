@@ -17,9 +17,10 @@ class InvoiceRepository(BaseRepository):
     async def get_by_id(
         self,
         invoice_id: int,
+        for_update: bool = False,
     ) -> Invoice | None:
 
-        result = await self.db.execute(
+        query = (
             select(Invoice)
             .options(
                 selectinload(Invoice.items),
@@ -30,6 +31,11 @@ class InvoiceRepository(BaseRepository):
                 Invoice.is_deleted.is_(False),
             )
         )
+
+        if for_update:
+            query = query.with_for_update()
+
+        result = await self.db.execute(query)
 
         return result.scalar_one_or_none()
 

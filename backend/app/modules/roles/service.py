@@ -4,7 +4,8 @@ from app.modules.roles.repository import RoleRepository
 from app.modules.roles.schema import RoleCreate, RoleUpdate
 from app.common.exceptions import (
     RoleAlreadyExistsError,
-    RoleNotFoundError
+    RoleInUseError,
+    RoleNotFoundError,
 )
 
 class RoleService:
@@ -82,6 +83,11 @@ class RoleService:
 
         if not role:
             raise RoleNotFoundError()
+
+        # Deleting a role in use would silently strip those users of every
+        # permission (and deleting the admin role would lock everyone out).
+        if await self.repo.count_users(role_id) > 0:
+            raise RoleInUseError()
 
         async with self.uow:
             await self.repo.delete(role)

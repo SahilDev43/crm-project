@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 
 from app.db.base_repository import BaseRepository
+from app.modules.employee_salaries.model import EmployeeSalary
 from app.modules.salary_structures.model import SalaryStructure
 from app.modules.salary_structures.component_model import (
     SalaryStructureComponent,
@@ -170,20 +171,64 @@ class SalaryStructureRepository(BaseRepository):
         self,
         structure_id: int,
         salary_component_id: int,
+        include_deleted: bool = False,
     ) -> SalaryStructureComponent | None:
 
+        query = select(SalaryStructureComponent).where(
+            SalaryStructureComponent.salary_structure_id
+            == structure_id,
+            SalaryStructureComponent.salary_component_id
+            == salary_component_id,
+        )
+
+        # The unique constraint on (structure, component) also covers
+        # soft-deleted rows.
+        if not include_deleted:
+            query = query.where(
+                SalaryStructureComponent.is_deleted.is_(False)
+            )
+
+        result = await self.db.execute(query)
+
+        return result.scalar_one_or_none()
+
+    async def is_base_for_other_components(
+        self,
+        structure_id: int,
+        salary_component_id: int,
+    ) -> bool:
+
         result = await self.db.execute(
-            select(SalaryStructureComponent)
+            select(SalaryStructureComponent.id)
             .where(
                 SalaryStructureComponent.salary_structure_id
                 == structure_id,
-                SalaryStructureComponent.salary_component_id
+                SalaryStructureComponent
+                .calculation_base_component_id
                 == salary_component_id,
                 SalaryStructureComponent.is_deleted.is_(False),
             )
+            .limit(1)
         )
 
-        return result.scalar_one_or_none()
+        return result.first() is not None
+
+    async def has_employee_salaries(
+        self,
+        structure_id: int,
+    ) -> bool:
+
+        result = await self.db.execute(
+            select(EmployeeSalary.id)
+            .where(
+                EmployeeSalary.salary_structure_id
+                == structure_id,
+                EmployeeSalary.is_deleted.is_(False),
+            )
+            .limit(1)
+        )
+
+        return result.first() is not None
 
     async def add_component(
         self,
