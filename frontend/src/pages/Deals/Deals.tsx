@@ -33,6 +33,8 @@ function Deals() {
   const canUpdate = hasPermission('deals.update')
   const canAssign = hasPermission('deals.assign')
   const canDelete = hasPermission('deals.delete')
+  const canViewCompanies = hasPermission('companies.view')
+  const canViewUsers = hasPermission('users.view')
   const [deals, setDeals] = useState<Deal[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
   const [users, setUsers] = useState<User[]>([])
@@ -66,8 +68,13 @@ function Deals() {
     // take the other two down with it; rows fall back to ids.
     const loadLookups = async () => {
       const [companyData, userData, statusData] = await Promise.allSettled([
-        getCompanies({ page_size: 100 }),
-        getUsers({ page_size: 100 }),
+        // Only asked for when the role may read them.
+        canViewCompanies
+          ? getCompanies({ page_size: 100 })
+          : Promise.reject(new Error('not permitted')),
+        canViewUsers
+          ? getUsers({ page_size: 100 })
+          : Promise.reject(new Error('not permitted')),
         getDealStatuses(),
       ])
 
@@ -77,7 +84,7 @@ function Deals() {
     }
 
     loadLookups()
-  }, [])
+  }, [canViewCompanies, canViewUsers])
 
   useEffect(() => {
     const loadDeals = async () => {
@@ -120,7 +127,7 @@ function Deals() {
         .filter((id): id is number => id !== null && id !== undefined)
     )].filter((id) => !users.some((user) => user.id === id))
 
-    if (missing.length === 0) {
+    if (missing.length === 0 || !canViewUsers) {
       return
     }
 
@@ -151,10 +158,12 @@ function Deals() {
     return () => {
       cancelled = true
     }
-  }, [deals, users])
+  }, [deals, users, canViewUsers])
 
   const companyName = (id: number) =>
-    companies.find((company) => company.id === id)?.name ?? `Company #${id}`
+    companies.find((company) => company.id === id)?.name ??
+    // Without access to the company list there is no name to show.
+    (canViewCompanies ? `Company #${id}` : '—')
 
   const assigneeName = (id: number | null | undefined) => {
     if (!id) {
@@ -213,10 +222,12 @@ function Deals() {
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search deals..." className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-red-500" />
         </label>
-        <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500">
-          <option value="">All companies</option>
-          {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-        </select>
+        {canViewCompanies && (
+          <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500">
+            <option value="">All companies</option>
+            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </select>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">

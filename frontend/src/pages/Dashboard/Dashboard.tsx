@@ -60,16 +60,26 @@ function Dashboard() {
     const canDeals = hasPermission('deals.view')
     const canUsers = hasPermission('users.view')
     const canAttendanceMgmt = hasPermission('attendance.manage')
+    const canInvoices = hasPermission('invoices.view')
 
-    const showSummaryCards = experience !== 'user' || canDeals
+    // Each block is shown only when the role can load everything in it;
+    // otherwise the user would just see "Unavailable" tiles.
+    const showSummaryCards =
+        experience === 'admin' ||
+        (experience === 'hr' && canUsers && canAttendanceMgmt) ||
+        (experience === 'user' && canDeals)
     const summaryColumns =
-        experience === 'user' ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'
+        experience === 'user'
+            ? 'sm:grid-cols-2'
+            : experience === 'admin' && !canInvoices
+              ? 'sm:grid-cols-3'
+              : 'sm:grid-cols-2 lg:grid-cols-4'
 
     const showLeadsByStatus = canLeads
     const showDealPipeline = canDeals
-    const showFinance = experience === 'admin'
+    const showFinance = experience === 'admin' && canInvoices
     const showTopPerformers = experience === 'admin' && canUsers && canDeals
-    const showAttendanceSummary = canAttendanceMgmt
+    const showAttendanceSummary = canAttendanceMgmt && canUsers
 
     const dealScope: 'company' | 'mine' =
         experience === 'user' ? 'mine' : 'company'
@@ -107,6 +117,7 @@ function Dashboard() {
                         key={experience === 'hr' ? attendanceVersion : 0}
                         experience={experience}
                         userId={userId}
+                        canInvoices={canInvoices}
                     />
                 </div>
             )}

@@ -56,7 +56,7 @@ function Reports() {
     const tabs: Array<{ key: TabKey; label: string; visible: boolean }> = [
         { key: 'sales', label: 'Sales', visible: true },
         { key: 'revenue', label: 'Revenue', visible: hasPermission('reports.revenue') },
-        { key: 'attendance', label: 'Attendance', visible: true },
+        { key: 'attendance', label: 'Attendance', visible: hasPermission('reports.attendance') },
         { key: 'payroll', label: 'Payroll', visible: hasPermission('reports.payroll') },
         { key: 'performance', label: 'Performance', visible: hasPermission('reports.performance') },
     ]

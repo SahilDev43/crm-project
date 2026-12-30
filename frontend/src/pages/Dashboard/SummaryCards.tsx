@@ -25,16 +25,24 @@ import type { DashboardExperience } from './experience'
 interface SummaryCardsProps {
     experience: DashboardExperience
     userId: number
+    /** Whether the user's role may see invoices (`invoices.view`). */
+    canInvoices: boolean
 }
 
 /* ---- Admin: company-wide CRM ---- */
 
-function AdminCards() {
+function AdminCards({ canInvoices }: { canInvoices: boolean }) {
     const state = useWidget(async () => {
         const [leads, deals, outstanding] = await Promise.all([
             countLeads(),
             getDealTotals(),
             (async () => {
+                // Never ask for data the role cannot see: the request
+                // would be refused and take the other cards down with it.
+                if (!canInvoices) {
+                    return 0
+                }
+
                 // Outstanding = issued + partially paid + overdue (statuses
                 // 2 / 3 / 5 in the app's invoice status convention).
                 const [issued, partial, overdue] = await Promise.all([
@@ -53,7 +61,7 @@ function AdminCards() {
             won: deals.won,
             outstanding,
         }
-    }, [])
+    }, [canInvoices])
 
     const { data, loading, error } = state
 
@@ -83,14 +91,16 @@ function AdminCards() {
                 loading={loading}
                 error={Boolean(error)}
             />
-            <StatCard
-                label="Outstanding Invoices"
-                value={data?.outstanding ?? null}
-                icon={FileText}
-                tone="amber"
-                loading={loading}
-                error={Boolean(error)}
-            />
+            {canInvoices && (
+                <StatCard
+                    label="Outstanding Invoices"
+                    value={data?.outstanding ?? null}
+                    icon={FileText}
+                    tone="amber"
+                    loading={loading}
+                    error={Boolean(error)}
+                />
+            )}
         </>
     )
 }
@@ -199,9 +209,9 @@ function UserCards({ userId }: { userId: number }) {
     )
 }
 
-function SummaryCards({ experience, userId }: SummaryCardsProps) {
+function SummaryCards({ experience, userId, canInvoices }: SummaryCardsProps) {
     if (experience === 'admin') {
-        return <AdminCards />
+        return <AdminCards canInvoices={canInvoices} />
     }
 
     if (experience === 'hr') {

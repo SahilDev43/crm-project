@@ -37,8 +37,12 @@ function SalesTab({ dateFrom, dateTo, employeeId }: TabFilters) {
 
     const canSeePerformers = hasPermission('reports.performance')
     const performers = useWidget(
-        () => getDealPerformanceReport({ ...params, page: 1, page_size: 5 }),
-        canSeePerformers ? deps : [],
+        // Not requested at all when the role cannot see performance data.
+        async () =>
+            canSeePerformers
+                ? getDealPerformanceReport({ ...params, page: 1, page_size: 5 })
+                : null,
+        [...deps, canSeePerformers],
     )
 
     const winRate = sales.data ? safeRate(sales.data.won_deals, sales.data.total_deals) : 0

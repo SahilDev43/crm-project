@@ -52,7 +52,7 @@ function LeadView({ lead, company, onClose }: LeadViewProps) {
   return (
     <DetailModal
       title={name}
-      subtitle={`${company?.name ?? `Company #${lead.company_id}`} · Received ${formatDateTime(lead.created_at)}`}
+      subtitle={`${company?.name ? `${company.name} · ` : ''}Received ${formatDateTime(lead.created_at)}`}
       media={<Avatar name={name} size="lg" />}
       pills={
         <>

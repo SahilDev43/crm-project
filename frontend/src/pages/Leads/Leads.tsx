@@ -31,6 +31,7 @@ function Leads() {
   const { hasPermission } = useAuth()
   const canCreateDeal = hasPermission('deals.create')
   const canDelete = hasPermission('leads.delete')
+  const canViewCompanies = hasPermission('companies.view')
   const [leads, setLeads] = useState<Lead[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
   const [statuses, setStatuses] = useState<LeadStatus[]>([])
@@ -103,7 +104,10 @@ function Leads() {
     const loadLookups = async () => {
       const [statusData, companyData] = await Promise.allSettled([
         getLeadStatuses(),
-        getCompanies({ page_size: 100 }),
+        // Only asked for when the role may read companies.
+        canViewCompanies
+          ? getCompanies({ page_size: 100 })
+          : Promise.reject(new Error('not permitted')),
       ])
 
       if (statusData.status === 'fulfilled') setStatuses(statusData.value)
@@ -111,7 +115,7 @@ function Leads() {
     }
 
     loadLookups()
-  }, [])
+  }, [canViewCompanies])
 
   const getCompanyName = (
     companyId: number
@@ -119,7 +123,7 @@ function Leads() {
     return (
       companies.find(
         (company) => company.id === companyId
-      )?.name ?? `Company #${companyId}`
+      )?.name ?? (canViewCompanies ? `Company #${companyId}` : '')
     )
   }
 
@@ -173,10 +177,12 @@ function Leads() {
             className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
           />
         </label>
-        <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
-          <option value="">All companies</option>
-          {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-        </select>
+        {canViewCompanies && (
+          <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+            <option value="">All companies</option>
+            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </select>
+        )}
         <select value={statusId} onChange={(event) => { setStatusId(event.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
           <option value="">All statuses</option>
           {statuses.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
