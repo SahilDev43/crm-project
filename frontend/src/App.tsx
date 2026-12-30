@@ -19,6 +19,8 @@ import User from './pages/Users/User'
 import Roles from './pages/Roles/Roles'
 import Permissions from './pages/Permissions/Permissions'
 import Leads from './pages/Leads/Leads'
+import Forms from './pages/Forms/Forms'
+import Leaves from './pages/Leaves/Leaves'
 import LeadAssignments from './pages/LeadAssignments/LeadAssignments'
 import Deals from './pages/Deals/Deals'
 import Invoices from './pages/Invoices/Invoices'
@@ -102,6 +104,17 @@ function App() {
               element={
                 <RequirePermission permission="leads.view">
                   <Leads />
+                </RequirePermission>
+              }
+            />
+
+            <Route path="/leaves" element={<Leaves />} />
+
+            <Route
+              path="/forms"
+              element={
+                <RequirePermission permission="forms.view">
+                  <Forms />
                 </RequirePermission>
               }
             />

@@ -49,7 +49,7 @@ function SalesTab({ dateFrom, dateTo, employeeId }: TabFilters) {
 
     return (
         <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
                 <StatCard
                     label="Total Leads"
                     value={sales.data?.total_leads ?? null}

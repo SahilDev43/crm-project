@@ -16,6 +16,7 @@ from app.common.exceptions import AppException
 from app.core.config import settings
 from app.core.cors import PathAwareCORSMiddleware
 from app.core.logging import configure_logging
+from app.core.slashes import SlashTolerantMiddleware
 from app.common.access import ALL_COMPANIES
 from app.modules.permissions.dependencies import require_permission
 from app.core.scheduler import shutdown_scheduler, start_scheduler
@@ -78,6 +79,9 @@ app.add_middleware(
     public_prefix=f"{settings.API_V1_STR}/public",
     private_origins=settings.cors_origins,
 )
+
+# `/auth/me` and `/auth/me/` reach the same route, with no redirect.
+app.add_middleware(SlashTolerantMiddleware, router=app.router)
 
 # Serve uploaded files
 app.mount(

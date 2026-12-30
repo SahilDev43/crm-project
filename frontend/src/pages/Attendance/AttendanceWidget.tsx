@@ -24,7 +24,7 @@ function Stat({
 }) {
     return (
         <div className="px-5 py-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">
                 {label}
             </p>
 
@@ -111,7 +111,7 @@ function AttendanceWidget({
 
                     {!loading && (
                         <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}
+                            className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${badgeClass}`}
                         >
                             {badgeText}
                         </span>
@@ -155,7 +155,7 @@ function AttendanceWidget({
                 ) : (
                     <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">
                                 {isWorking || isDone
                                     ? 'Worked today'
                                     : 'Status'}

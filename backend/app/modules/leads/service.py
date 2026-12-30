@@ -96,7 +96,8 @@ class LeadService:
     async def create_public_lead(
         self,
         company_id: int,
-        data: PublicLeadCreate
+        data: PublicLeadCreate,
+        form_id: int | None = None,
     ) -> Lead:
 
         if data.company_id is not None and data.company_id != company_id:
@@ -130,7 +131,8 @@ class LeadService:
         lead = Lead(
             **data.model_dump(exclude={"company_id"}),
             company_id=company_id,
-            status_id=status.id
+            status_id=status.id,
+            form_id=form_id,
         )
 
         try:

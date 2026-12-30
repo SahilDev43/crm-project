@@ -1,10 +1,4 @@
-import {
-    cachedDealStatuses,
-    countDeals,
-    findStatus,
-} from '../../api/dashboard'
-import { getUsers } from '../../api/users'
-import { employeeName } from '../../lib/payroll'
+import { getDealsByAssignee } from '../../api/dashboard'
 import { formatCount } from './dashboardData'
 import {
     WidgetCard,
@@ -22,8 +16,6 @@ interface PerformerRow {
     won: number
 }
 
-const MAX_USERS = 12
-
 function initialsOf(first: string, last: string): string {
     return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || 'U'
 }
@@ -31,37 +23,17 @@ function initialsOf(first: string, last: string): string {
 function TopPerformers() {
     const { data, loading, error, reload } = useWidget<PerformerRow[]>(
         async () => {
-            const [userList, statuses] = await Promise.all([
-                getUsers({ page: 1, page_size: MAX_USERS }),
-                cachedDealStatuses(),
-            ])
+            const people = await getDealsByAssignee()
 
-            const wonStatus = findStatus(statuses, ['won', 'closedwon'])
-
-            const rows = await Promise.all(
-                userList.items.map(async (user) => {
-                    const [deals, won] = await Promise.all([
-                        countDeals({ assigned_to: user.id }),
-                        wonStatus
-                            ? countDeals({
-                                  assigned_to: user.id,
-                                  deal_status_id: wonStatus.id,
-                              })
-                            : Promise.resolve(0),
-                    ])
-
-                    return {
-                        id: user.id,
-                        name: employeeName(user, user.id),
-                        initials: initialsOf(
-                            user.first_name,
-                            user.last_name,
-                        ),
-                        deals,
-                        won,
-                    }
-                }),
-            )
+            const rows = people.map((person) => ({
+                id: person.id,
+                name:
+                    `${person.first_name} ${person.last_name}`.trim() ||
+                    `User #${person.id}`,
+                initials: initialsOf(person.first_name, person.last_name),
+                deals: person.deals,
+                won: person.won,
+            }))
 
             return rows
                 .filter((row) => row.deals > 0 || row.won > 0)
@@ -93,7 +65,7 @@ function TopPerformers() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[26rem] text-left">
                         <thead>
-                            <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+                            <tr className="text-[12px] uppercase tracking-wide text-slate-400">
                                 <th className="px-4 py-2.5 font-semibold sm:px-5">
                                     Employee
                                 </th>
@@ -112,7 +84,7 @@ function TopPerformers() {
                                 <tr key={row.id}>
                                     <td className="px-4 py-3 sm:px-5">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
+                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[12px] font-semibold text-slate-600">
                                                 {row.initials}
                                             </span>
                                             <span className="whitespace-nowrap text-sm font-medium text-slate-800">

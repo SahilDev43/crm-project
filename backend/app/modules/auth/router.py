@@ -1,3 +1,4 @@
+from app.common.scope import user_permissions
 from fastapi import APIRouter, Depends
 
 from app.modules.auth.schema import (
@@ -35,15 +36,8 @@ async def login(
 
 @router.get("/me", response_model=MeResponse)
 async def me(current_user: CurrentUser):
-    permissions: list[str] = []
-
-    if current_user.role:
-        permissions = sorted(
-            {
-                rp.permission.name
-                for rp in current_user.role.role_permissions
-            }
-        )
+    # Role permissions adjusted by what was set for this person.
+    permissions = sorted(user_permissions(current_user))
 
     data = MeResponse.model_validate(current_user)
     data.permissions = permissions

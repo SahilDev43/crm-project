@@ -230,6 +230,26 @@ class PermissionSeeder(BaseSeeder):
             "description": "Change deal status"
         },
 
+        #Leaves
+        {
+            "name": "leaves.view",
+            "description": "See everyone's leave requests"
+        },
+        {
+            "name": "leaves.approve",
+            "description": "Approve or reject leave requests"
+        },
+
+        #Forms
+        {
+            "name": "forms.view",
+            "description": "View lead capture forms"
+        },
+        {
+            "name": "forms.manage",
+            "description": "Create, change and delete lead capture forms"
+        },
+
         #Lead assignment
         {
             "name": "lead_assignments.view",

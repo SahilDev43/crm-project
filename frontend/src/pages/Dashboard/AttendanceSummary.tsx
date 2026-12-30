@@ -143,7 +143,7 @@ function AttendanceSummary() {
                                 >
                                     {formatCount(chip.value)}
                                 </p>
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                                <p className="text-[12px] font-medium uppercase tracking-wide text-slate-400">
                                     {chip.label}
                                 </p>
                             </div>
@@ -156,7 +156,7 @@ function AttendanceSummary() {
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[34rem] text-left">
                                 <thead>
-                                    <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+                                    <tr className="text-[12px] uppercase tracking-wide text-slate-400">
                                         <th className="px-4 py-2.5 font-semibold sm:px-5">
                                             Employee
                                         </th>

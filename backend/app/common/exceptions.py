@@ -548,3 +548,15 @@ class LeadAssignmentRuleNotFoundError(AppException):
 class LeadAssignmentTimeError(AppException):
     status_code = status.HTTP_400_BAD_REQUEST
     detail = "Start time and end time cannot be the same"
+
+
+class FormNotFoundError(AppException):
+    status_code = status.HTTP_404_NOT_FOUND
+    detail = "Form not found"
+
+
+class FormSubmissionError(AppException):
+    """A website visitor's submission did not pass the form's checks."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Please check the form and try again"

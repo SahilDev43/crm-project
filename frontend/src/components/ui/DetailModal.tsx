@@ -180,7 +180,7 @@ export function DetailTile({ icon: Icon, label, value, href, keepEmpty }: Detail
       </span>
 
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-slate-500">{label}</p>
+        <p className="text-[12px] font-medium text-slate-500">{label}</p>
 
         {isEmpty ? (
           <p className="text-sm text-slate-400">—</p>

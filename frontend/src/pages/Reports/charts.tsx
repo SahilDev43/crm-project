@@ -45,7 +45,7 @@ function ChartShell({ loading, error, onRetry, empty, height = 260, children }: 
     return <div style={{ width: '100%', height }}>{children}</div>
 }
 
-const AXIS_TICK = { fill: '#64748b', fontSize: 12 }
+const AXIS_TICK = { fill: '#64748b', fontSize: 13 }
 const GRID_STROKE = '#e2e8f0'
 
 // ---------------------------------------------------------------------
@@ -89,7 +89,7 @@ export function CategoryBarChart({
                     />
                     <Tooltip
                         formatter={(value: number) => [value, valueLabel]}
-                        contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 13 }}
+                        contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 14 }}
                     />
                     <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={40}>
                         {data.map((entry, index) => (
@@ -146,9 +146,9 @@ export function ReportDonutChart({
                     <Legend
                         verticalAlign="bottom"
                         height={36}
-                        wrapperStyle={{ fontSize: 12, color: '#475569' }}
+                        wrapperStyle={{ fontSize: 13, color: '#475569' }}
                     />
-                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 13 }} />
+                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 14 }} />
                 </PieChart>
             </ResponsiveContainer>
         </ChartShell>
@@ -198,9 +198,9 @@ export function ReportTrendChart({
                     />
                     <Tooltip
                         formatter={(value: number) => (valueFormatter ? valueFormatter(value) : value)}
-                        contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 13 }}
+                        contentStyle={{ borderRadius: 8, borderColor: GRID_STROKE, fontSize: 14 }}
                     />
-                    <Legend wrapperStyle={{ fontSize: 12, color: '#475569' }} />
+                    <Legend wrapperStyle={{ fontSize: 13, color: '#475569' }} />
                     {series.map((s, index) => (
                         <Line
                             key={s.key}

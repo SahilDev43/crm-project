@@ -94,3 +94,49 @@ export const setRoleCompanyAccess = async (
 
   return response.data
 }
+
+export interface RoleOverview {
+  id: number
+  name: string
+  description: string | null
+  user_count: number
+  permission_ids: number[]
+}
+
+export interface RoleMember {
+  id: number
+  first_name: string
+  last_name: string
+  email: string
+  is_active: boolean
+}
+
+// Every role with its member count and granted permission ids.
+export const getRolesOverview = async (): Promise<RoleOverview[]> =>
+  (await apiClient.get<RoleOverview[]>('/roles/overview')).data
+
+export const getRoleMembers = async (roleId: number): Promise<RoleMember[]> =>
+  (await apiClient.get<RoleMember[]>(`/roles/${roleId}/members`)).data
+
+// What one member can do, and how that differs from their role.
+export interface MemberPermissions {
+  user_id: number
+  role_id: number | null
+  role_name: string | null
+  role_permission_ids: number[]
+  permission_ids: number[]
+  added_ids: number[]
+  removed_ids: number[]
+}
+
+export const getMemberPermissions = async (userId: number): Promise<MemberPermissions> =>
+  (await apiClient.get<MemberPermissions>(`/users/${userId}/permissions`)).data
+
+export const setMemberPermissions = async (
+  userId: number,
+  permissionIds: number[]
+): Promise<MemberPermissions> =>
+  (await apiClient.put<MemberPermissions>(`/users/${userId}/permissions`, { permission_ids: permissionIds })).data
+
+export const resetMemberPermissions = async (userId: number): Promise<MemberPermissions> =>
+  (await apiClient.delete<MemberPermissions>(`/users/${userId}/permissions`)).data

@@ -216,6 +216,13 @@ class Lead(Base, TimestampMixin, SoftDeleteMixin):
         nullable=False,
     )
 
+    # The CRM form this lead came through; empty for leads sent by API key.
+    form_id: Mapped[int | None] = mapped_column(
+        ForeignKey("lead_forms.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     # Relationships
     company: Mapped["Company"] = relationship(
         "Company",

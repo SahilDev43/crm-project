@@ -17,9 +17,11 @@ import {
     BarChart3,
     Zap,
     CalendarClock,
+    ClipboardList,
+    CalendarOff,
     type LucideIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -77,6 +79,12 @@ const sections: NavSection[] = [
                 permission: 'deals.view',
             },
             {
+                name: 'Forms',
+                path: '/forms',
+                icon: ClipboardList,
+                permission: 'forms.view',
+            },
+            {
                 name: 'Lead Assignment',
                 path: '/lead-assignment',
                 icon: CalendarClock,
@@ -104,6 +112,11 @@ const sections: NavSection[] = [
                 path: '/attendance',
                 icon: CalendarCheck,
                 permission: 'attendance.manage',
+            },
+            {
+                name: 'Leaves',
+                path: '/leaves',
+                icon: CalendarOff,
             },
             {
                 name: 'Payroll',
@@ -169,11 +182,17 @@ const sections: NavSection[] = [
 ]
 
 const itemBase =
-    'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors'
-const itemIdle = 'text-slate-400 hover:bg-white/5 hover:text-white'
-const itemActive = 'bg-white/10 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]'
+    'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14.5px] font-medium transition-colors'
+const itemIdle = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+const itemActive = 'bg-red-50 text-red-700'
 
-function Sidebar() {
+interface SidebarProps {
+    /** Drawer state on small screens; ignored on desktop. */
+    open?: boolean
+    onClose?: () => void
+}
+
+function Sidebar({ open = false, onClose }: SidebarProps) {
     const { user, logout, hasPermission } = useAuth()
     const { pathname } = useLocation()
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
@@ -215,20 +234,39 @@ function Sidebar() {
 
     const fullName = `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim()
 
+    // Picking a page closes the drawer on small screens.
+    useEffect(() => {
+        onClose?.()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname])
+
     return (
-        <aside className="app-sidebar sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-[#0b1020] text-slate-300">
+        <>
+        {open && (
+            <div
+                className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+                onClick={onClose}
+                aria-hidden="true"
+            />
+        )}
+
+        <aside
+            className={`app-sidebar fixed inset-y-0 left-0 z-50 flex h-screen w-64 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
+                open ? 'translate-x-0 shadow-2xl lg:shadow-none' : '-translate-x-full'
+            }`}
+        >
 
             <div className="flex h-16 items-center gap-3 px-5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-900/40">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-red-600 text-white shadow-md shadow-red-500/25">
                     <Zap size={18} strokeWidth={2.4} />
                 </div>
 
                 <div className="leading-tight">
-                    <p className="text-[15px] font-semibold tracking-tight text-white">
+                    <p className="text-[16px] font-semibold tracking-tight text-slate-900">
                         Leads CRM
                     </p>
 
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[12px] text-slate-400">
                         Sales workspace
                     </p>
                 </div>
@@ -239,7 +277,7 @@ function Sidebar() {
                     <div key={section.label ?? index} className={index > 0 ? 'mt-6' : ''}>
 
                         {section.label && (
-                            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                            <p className="mb-2 px-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                                 {section.label}
                             </p>
                         )}
@@ -260,9 +298,9 @@ function Sidebar() {
                                                 type="button"
                                                 onClick={() => toggleGroup(item.name, isOpen)}
                                                 aria-expanded={isOpen}
-                                                className={`${itemBase} w-full text-left ${hasActiveChild ? 'text-white' : itemIdle}`}
+                                                className={`${itemBase} w-full text-left ${hasActiveChild ? 'text-slate-900' : itemIdle}`}
                                             >
-                                                <Icon size={17} className={hasActiveChild ? 'text-red-400' : 'text-slate-500 group-hover:text-slate-300'} />
+                                                <Icon size={17} className={hasActiveChild ? 'text-red-600' : 'text-slate-400 group-hover:text-slate-600'} />
 
                                                 <span className="flex-1">
                                                     {item.name}
@@ -270,12 +308,12 @@ function Sidebar() {
 
                                                 <ChevronDown
                                                     size={15}
-                                                    className={`text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                                                    className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                                                 />
                                             </button>
 
                                             {isOpen && (
-                                                <div className="ml-[21px] mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+                                                <div className="ml-[21px] mt-0.5 space-y-0.5 border-l border-slate-200 pl-3">
                                                     {item.children.map((child) => (
                                                         <NavLink
                                                             key={child.path}
@@ -309,7 +347,7 @@ function Sidebar() {
                                                     <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-red-500" />
                                                 )}
 
-                                                <Icon size={17} className={isActive ? 'text-red-400' : 'text-slate-500 group-hover:text-slate-300'} />
+                                                <Icon size={17} className={isActive ? 'text-red-600' : 'text-slate-400 group-hover:text-slate-600'} />
 
                                                 <span>
                                                     {item.name}
@@ -324,8 +362,8 @@ function Sidebar() {
                 ))}
             </nav>
 
-            <div className="border-t border-white/10 p-3">
-                <div className="flex items-center gap-3 rounded-xl bg-white/5 p-2.5">
+            <div className="border-t border-slate-200 p-3">
+                <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-200/70">
 
                     {user?.profile_image ? (
                         <img
@@ -334,18 +372,18 @@ function Sidebar() {
                             className="h-9 w-9 rounded-lg object-cover"
                         />
                     ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-600 to-slate-700 text-xs font-semibold text-white">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-red-500 to-red-600 text-xs font-semibold text-white">
                             {user?.first_name?.charAt(0)}
                             {user?.last_name?.charAt(0)}
                         </div>
                     )}
 
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-white">
+                        <p className="truncate text-[14px] font-medium text-slate-900">
                             {fullName || 'Account'}
                         </p>
 
-                        <p className="truncate text-[11px] text-slate-500">
+                        <p className="truncate text-[12px] text-slate-500">
                             {user?.email}
                         </p>
                     </div>
@@ -355,7 +393,7 @@ function Sidebar() {
                         onClick={logout}
                         title="Log out"
                         aria-label="Log out"
-                        className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-200/70 hover:text-slate-900"
                     >
                         <LogOut size={16} />
                     </button>
@@ -363,6 +401,7 @@ function Sidebar() {
             </div>
 
         </aside>
+        </>
     )
 }
 

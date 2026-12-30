@@ -206,7 +206,7 @@ function InvoiceView({
                     <div className="grid gap-2.5 sm:grid-cols-3">
 
                         <div className="rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-[11px] font-medium text-slate-500">
+                            <p className="text-[12px] font-medium text-slate-500">
                                 Invoice Total
                             </p>
 
@@ -216,7 +216,7 @@ function InvoiceView({
                         </div>
 
                         <div className="rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-[11px] font-medium text-slate-500">
+                            <p className="text-[12px] font-medium text-slate-500">
                                 Paid
                             </p>
 
@@ -226,7 +226,7 @@ function InvoiceView({
                         </div>
 
                         <div className="rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-[11px] font-medium text-slate-500">
+                            <p className="text-[12px] font-medium text-slate-500">
                                 Remaining
                             </p>
 
@@ -246,7 +246,7 @@ function InvoiceView({
 
                     <div className="rounded-xl border border-slate-200 bg-white p-4">
 
-                        <p className="text-[11px] font-medium text-slate-500">
+                        <p className="text-[12px] font-medium text-slate-500">
                             From
                         </p>
 
@@ -276,7 +276,7 @@ function InvoiceView({
 
                     <div className="rounded-xl border border-slate-200 bg-white p-4">
 
-                        <p className="text-[11px] font-medium text-slate-500">
+                        <p className="text-[12px] font-medium text-slate-500">
                             Bill To
                         </p>
 
@@ -461,7 +461,7 @@ function InvoiceView({
                         <button
                             type="button"
                             onClick={() => setShowPaymentForm(true)}
-                            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                            className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
                         >
                             <Plus size={15} />
                             Add Payment

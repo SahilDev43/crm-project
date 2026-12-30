@@ -37,19 +37,19 @@ function MoneyStat({
     isMoney?: boolean
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-start gap-3 sm:gap-4">
+        <div className="@container rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col gap-3 @[13.5rem]:flex-row @[13.5rem]:items-start @[13.5rem]:gap-4">
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${tone}`}>
                     <Icon size={20} />
                 </div>
-                <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-500">{label}</p>
+                <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-slate-500 [overflow-wrap:anywhere]">{label}</p>
                     {loading ? (
                         <div className="mt-2 h-6 w-20 animate-pulse rounded bg-slate-100" />
                     ) : error ? (
                         <p className="mt-1 text-sm font-medium text-red-500">Unavailable</p>
                     ) : (
-                        <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{value ?? '—'}</p>
+                        <p className="mt-1 text-xl font-bold text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">{value ?? '—'}</p>
                     )}
                 </div>
             </div>
@@ -82,7 +82,7 @@ function PayrollTab({ employeeId, month, year, onMonthChange, onYearChange }: Ta
                             onMonthChange(Number(event.target.value))
                             setPage(1)
                         }}
-                        className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                        className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                     >
                         {MONTH_NAMES.map((name, index) => (
                             <option key={name} value={index + 1}>
@@ -100,7 +100,7 @@ function PayrollTab({ employeeId, month, year, onMonthChange, onYearChange }: Ta
                             onYearChange(Number(event.target.value))
                             setPage(1)
                         }}
-                        className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                        className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                     >
                         {years.map((y) => (
                             <option key={y} value={y}>
@@ -111,7 +111,7 @@ function PayrollTab({ employeeId, month, year, onMonthChange, onYearChange }: Ta
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
                 <MoneyStat
                     label="Gross Salary"
                     value={totals.data ? formatMoney(totals.data.total_gross_salary) : undefined}

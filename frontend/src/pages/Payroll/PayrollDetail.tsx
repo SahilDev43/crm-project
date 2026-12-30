@@ -70,8 +70,8 @@ function SummaryTile({
             <p
                 className={
                     emphasis
-                        ? 'text-[11px] font-medium text-emerald-700'
-                        : 'text-[11px] font-medium text-slate-500'
+                        ? 'text-[12px] font-medium text-emerald-700'
+                        : 'text-[12px] font-medium text-slate-500'
                 }
             >
                 {label}

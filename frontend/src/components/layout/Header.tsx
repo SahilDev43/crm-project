@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChevronRight } from "lucide-react"
+import { Bell, CalendarDays, ChevronRight, Menu } from "lucide-react"
 import { useLocation } from "react-router-dom"
 import { useAuth } from "../../auth/AuthContext"
 import { getAssetUrl } from "../../api/client"
@@ -9,6 +9,8 @@ const pageTrail: Record<string, [string, string]> = {
     companies: ["Sales", "Companies"],
     leads: ["Sales", "Leads"],
     deals: ["Sales", "Deals"],
+    forms: ["Sales", "Forms"],
+    leaves: ["People", "Leaves"],
     "lead-assignment": ["Sales", "Lead Assignment"],
     invoices: ["Sales", "Invoices"],
     reports: ["Sales", "Reports"],
@@ -18,11 +20,11 @@ const pageTrail: Record<string, [string, string]> = {
     "salary-structures": ["People", "Salary Structures"],
     "employee-salaries": ["People", "Employee Salaries"],
     users: ["People", "Users"],
-    roles: ["Administration", "Roles"],
+    roles: ["Administration", "Roles & Permissions"],
     permissions: ["Administration", "Permissions"],
 }
 
-function Header() {
+function Header({ onMenu }: { onMenu?: () => void }) {
     const { user } = useAuth()
     const { pathname } = useLocation()
 
@@ -38,16 +40,25 @@ function Header() {
     })
 
     return (
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/80 px-8 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
 
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
-                <span className="text-slate-400">
+            <button
+                type="button"
+                onClick={onMenu}
+                aria-label="Open menu"
+                className="-ml-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+                <Menu size={20} />
+            </button>
+
+            <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <span className="hidden text-slate-400 sm:inline">
                     {section}
                 </span>
 
-                <ChevronRight size={14} className="text-slate-300" />
+                <ChevronRight size={14} className="hidden text-slate-300 sm:inline" />
 
-                <span className="font-semibold text-slate-900">
+                <span className="truncate font-semibold text-slate-900">
                     {page}
                 </span>
             </nav>
@@ -79,7 +90,7 @@ function Header() {
                 ) : (
                     <div
                         title={fullName}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-rose-700 text-xs font-semibold text-white shadow-sm"
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-red-600 text-xs font-semibold text-white shadow-sm"
                     >
                         {user?.first_name?.charAt(0)}
                         {user?.last_name?.charAt(0)}

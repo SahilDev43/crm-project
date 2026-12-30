@@ -41,9 +41,7 @@ interface DealPipelineProps {
 function DealPipeline({ scope, userId }: DealPipelineProps) {
     const { data, loading, error, reload } = useWidget(
         () =>
-            getDealDistribution(
-                scope === 'mine' ? { assigned_to: userId } : {},
-            ),
+            getDealDistribution(scope === 'mine'),
         [scope, userId],
     )
 
@@ -91,7 +89,7 @@ function DealPipeline({ scope, userId }: DealPipelineProps) {
                                     {status.name}
                                 </span>
 
-                                <div className="relative h-7 flex-1 overflow-hidden rounded-lg bg-slate-50">
+                                <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded-lg bg-slate-50">
                                     <div
                                         className="h-full rounded-lg"
                                         style={{
@@ -112,7 +110,7 @@ function DealPipeline({ scope, userId }: DealPipelineProps) {
                     })}
 
                     {data.sampled && (
-                        <li className="pt-1 text-[11px] text-slate-400">
+                        <li className="pt-1 text-[12px] text-slate-400">
                             Distribution of the 100 most recent deals ·{' '}
                             {formatCount(data.total)} total
                         </li>

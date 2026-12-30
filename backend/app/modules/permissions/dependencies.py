@@ -1,3 +1,4 @@
+from app.common.scope import user_permissions
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.dependencies import get_db
@@ -41,15 +42,7 @@ def require_permission(permission: str):
         current_user=Depends(get_current_user),
     ):
 
-        if not current_user.role:
-            raise PermissionDeniedError()
-
-        permissions = {
-            rp.permission.name
-            for rp in current_user.role.role_permissions
-        }
-
-        if permission not in permissions:
+        if permission not in user_permissions(current_user):
             raise PermissionDeniedError()
 
         return current_user

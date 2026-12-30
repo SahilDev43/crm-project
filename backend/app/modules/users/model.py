@@ -64,6 +64,13 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         back_populates="users"
     )
 
+    # Permissions set for this person apart from their role.
+    permission_overrides = relationship(
+        "UserPermissionOverride",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+
     company: Mapped["Company | None"] = relationship(
         "Company",
         back_populates="users",

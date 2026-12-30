@@ -27,13 +27,24 @@ ALL_COMPANIES = "companies.view_all"
 
 
 def user_permissions(user) -> set[str]:
-    if not user.role:
-        return set()
+    """What a user may do in the end: their role's permissions, plus the
+    ones given to them personally, minus the ones taken from them."""
 
-    return {
-        role_permission.permission.name
-        for role_permission in user.role.role_permissions
-    }
+    names: set[str] = set()
+
+    if user.role:
+        names = {
+            role_permission.permission.name
+            for role_permission in user.role.role_permissions
+        }
+
+    for override in user.permission_overrides:
+        if override.granted:
+            names.add(override.permission.name)
+        else:
+            names.discard(override.permission.name)
+
+    return names
 
 
 @dataclass(frozen=True)

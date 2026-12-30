@@ -1,94 +1,108 @@
 /**
- * Dashboard aggregation helpers.
+ * Dashboard numbers.
  *
- * The backend has no dedicated analytics endpoint, so every number here is
- * derived from the existing list endpoints by reading the `total` of a
- * `page_size: 1` query (a cheap COUNT) or by combining a few of those.
- * Nothing is fabricated — if a metric cannot be derived from a real
- * endpoint it is simply not exposed here.
+ * Every count on the dashboard comes from ONE request,
+ * `GET /dashboard/summary`, which the API answers with a few grouped COUNT
+ * queries.  All widgets share that single response (it is kept for a few
+ * seconds), so opening the dashboard no longer fires one request per
+ * status and per user.  A section is `null` when the logged-in user is not
+ * allowed to see it.
  */
 
+import apiClient from './client'
 import { getAttendance, getAttendanceSessions } from './attendance'
-import { getDealStatuses, getDeals } from './deals'
-import type { GetDealsParams } from './deals'
-import { getInvoices } from './invoices'
-import { getLeadStatuses, getLeads } from './leads'
-import type { GetLeadsParams } from './leads'
 import { getUsers } from './users'
 import type { Attendance, AttendanceSession } from '../types/attendance'
-import type { DealStatus } from '../types/deal'
-import type { LeadStatus } from '../types/lead'
-
-const COUNT_PARAMS = { page: 1, page_size: 1 } as const
-
-/*
- * Status lists are effectively static config.  Several widgets need them on
- * the same dashboard load, so cache the in-flight promise to make just one
- * request each. `resetDashboardCaches()` clears it (e.g. on manual refresh).
- */
-let dealStatusCache: Promise<DealStatus[]> | null = null
-let leadStatusCache: Promise<LeadStatus[]> | null = null
-
-export const cachedDealStatuses = (): Promise<DealStatus[]> => {
-    if (!dealStatusCache) {
-        dealStatusCache = getDealStatuses().catch((error) => {
-            dealStatusCache = null
-            throw error
-        })
-    }
-
-    return dealStatusCache
-}
-
-const cachedLeadStatuses = (): Promise<LeadStatus[]> => {
-    if (!leadStatusCache) {
-        leadStatusCache = getLeadStatuses().catch((error) => {
-            leadStatusCache = null
-            throw error
-        })
-    }
-
-    return leadStatusCache
-}
-
-export const resetDashboardCaches = (): void => {
-    dealStatusCache = null
-    leadStatusCache = null
-}
-
-export const countLeads = async (
-    params: Omit<GetLeadsParams, 'page' | 'page_size'> = {},
-): Promise<number> => {
-    const data = await getLeads({ ...params, ...COUNT_PARAMS })
-
-    return data.total
-}
-
-export const countDeals = async (
-    params: Omit<GetDealsParams, 'page' | 'page_size'> = {},
-): Promise<number> => {
-    const data = await getDeals({ ...params, ...COUNT_PARAMS })
-
-    return data.total
-}
-
-export const countUsers = async (): Promise<number> => {
-    const data = await getUsers({ page: 1, page_size: 1 })
-
-    return data.total
-}
-
-export const countInvoices = async (status?: number): Promise<number> => {
-    const data = await getInvoices(1, 1, status)
-
-    return data.total
-}
 
 export interface StatusCount {
     id: number
     name: string
     code: string
     count: number
+}
+
+export interface AssigneeDeals {
+    user_id: number
+    first_name: string
+    last_name: string
+    total: number
+    /** Deal count per deal status id. */
+    by_status: Record<string, number>
+}
+
+export interface DashboardSummary {
+    leads: { total: number; by_status: StatusCount[] } | null
+    deals: {
+        total: number
+        by_status: StatusCount[]
+        mine_total: number
+        mine_by_status: StatusCount[]
+        by_assignee: AssigneeDeals[]
+    } | null
+    invoices: { total: number; by_status: Record<string, number> } | null
+}
+
+/** How long one summary answer is shared between widgets. */
+const SUMMARY_TTL_MS = 10_000
+
+let summaryCache: { at: number; promise: Promise<DashboardSummary> } | null =
+    null
+let userCountCache: { at: number; promise: Promise<number> } | null = null
+
+export const getDashboardSummary = (): Promise<DashboardSummary> => {
+    const now = Date.now()
+
+    if (!summaryCache || now - summaryCache.at > SUMMARY_TTL_MS) {
+        const promise = apiClient
+            .get<DashboardSummary>('/dashboard/summary')
+            .then((response) => response.data)
+            .catch((error) => {
+                summaryCache = null
+                throw error
+            })
+
+        summaryCache = { at: now, promise }
+    }
+
+    return summaryCache.promise
+}
+
+export const resetDashboardCaches = (): void => {
+    summaryCache = null
+    userCountCache = null
+}
+
+export const countLeads = async (): Promise<number> =>
+    (await getDashboardSummary()).leads?.total ?? 0
+
+export const countUsers = (): Promise<number> => {
+    const now = Date.now()
+
+    if (!userCountCache || now - userCountCache.at > SUMMARY_TTL_MS) {
+        const promise = getUsers({ page: 1, page_size: 1 })
+            .then((data) => data.total)
+            .catch((error) => {
+                userCountCache = null
+                throw error
+            })
+
+        userCountCache = { at: now, promise }
+    }
+
+    return userCountCache.promise
+}
+
+/** Invoices in one status, or all invoices when no status is given. */
+export const countInvoices = async (status?: number): Promise<number> => {
+    const invoices = (await getDashboardSummary()).invoices
+
+    if (!invoices) {
+        return 0
+    }
+
+    return status === undefined
+        ? invoices.total
+        : (invoices.by_status[String(status)] ?? 0)
 }
 
 const norm = (value: string): string =>
@@ -108,29 +122,17 @@ export const findStatus = <T extends { code: string; name: string }>(
     )
 }
 
-/** Total leads per lead status (one cheap COUNT query per status). */
-export const getLeadStatusCounts = async (
-    params: Omit<GetLeadsParams, 'page' | 'page_size' | 'status_id'> = {},
-): Promise<{ statuses: StatusCount[]; total: number }> => {
-    const statuses: LeadStatus[] = await cachedLeadStatuses()
+const WON = ['won', 'closedwon']
+const LOST = ['lost', 'closedlost']
 
-    const counts = await Promise.all(
-        statuses.map((status) =>
-            countLeads({ ...params, status_id: status.id }),
-        ),
-    )
+/** Total leads per lead status. */
+export const getLeadStatusCounts = async (): Promise<{
+    statuses: StatusCount[]
+    total: number
+}> => {
+    const leads = (await getDashboardSummary()).leads
 
-    const resolved = statuses.map((status, index) => ({
-        id: status.id,
-        name: status.name,
-        code: status.code,
-        count: counts[index],
-    }))
-
-    return {
-        statuses: resolved,
-        total: resolved.reduce((sum, entry) => sum + entry.count, 0),
-    }
+    return { statuses: leads?.by_status ?? [], total: leads?.total ?? 0 }
 }
 
 export interface DealTotals {
@@ -141,79 +143,68 @@ export interface DealTotals {
 }
 
 /**
- * Accurate high-level deal counts using cheap COUNT queries.  "Active" is
- * everything that is not in a Won or Lost status (the CRM has ~30 statuses,
- * so this is derived, not a backend flag).
+ * High-level deal counts.  "Active" is everything that is not in a Won or
+ * Lost status.  `mine` limits the figures to deals assigned to the
+ * logged-in user.
  */
-export const getDealTotals = async (
-    params: Omit<GetDealsParams, 'page' | 'page_size' | 'deal_status_id'> = {},
-): Promise<DealTotals> => {
-    const statuses: DealStatus[] = await cachedDealStatuses()
-    const won = findStatus(statuses, ['won', 'closedwon'])
-    const lost = findStatus(statuses, ['lost', 'closedlost'])
+export const getDealTotals = async (mine = false): Promise<DealTotals> => {
+    const deals = (await getDashboardSummary()).deals
+    const statuses = (mine ? deals?.mine_by_status : deals?.by_status) ?? []
+    const total = (mine ? deals?.mine_total : deals?.total) ?? 0
+    const won = findStatus(statuses, WON)?.count ?? 0
+    const lost = findStatus(statuses, LOST)?.count ?? 0
 
-    const [total, wonCount, lostCount] = await Promise.all([
-        countDeals(params),
-        won
-            ? countDeals({ ...params, deal_status_id: won.id })
-            : Promise.resolve(0),
-        lost
-            ? countDeals({ ...params, deal_status_id: lost.id })
-            : Promise.resolve(0),
-    ])
-
-    return {
-        total,
-        won: wonCount,
-        lost: lostCount,
-        active: Math.max(total - wonCount - lostCount, 0),
-    }
+    return { total, won, lost, active: Math.max(total - won - lost, 0) }
 }
 
 export interface DealDistribution {
     statuses: StatusCount[]
     total: number
-    /** True when there are more deals than the sampled page. */
+    /** Kept for the widget: counts are exact, so never a sample. */
     sampled: boolean
 }
 
-/**
- * Distribution of deals across statuses.  The backend has no group-by
- * endpoint, so this groups one page of deals (newest first) client-side
- * rather than firing one COUNT per status across ~30 statuses.
- */
+/** Deals per status, biggest first (statuses without deals are left out). */
 export const getDealDistribution = async (
-    params: Omit<GetDealsParams, 'page' | 'page_size'> = {},
+    mine = false,
 ): Promise<DealDistribution> => {
-    const [statuses, page] = await Promise.all([
-        cachedDealStatuses(),
-        getDeals({ ...params, page: 1, page_size: 100 }),
-    ])
-
-    const nameById = new Map(statuses.map((status) => [status.id, status]))
-    const counts = new Map<number, number>()
-
-    for (const deal of page.items) {
-        counts.set(
-            deal.deal_status_id,
-            (counts.get(deal.deal_status_id) ?? 0) + 1,
-        )
-    }
-
-    const resolved: StatusCount[] = [...counts.entries()]
-        .map(([id, count]) => ({
-            id,
-            name: nameById.get(id)?.name ?? `Status #${id}`,
-            code: nameById.get(id)?.code ?? String(id),
-            count,
-        }))
-        .sort((a, b) => b.count - a.count)
+    const deals = (await getDashboardSummary()).deals
+    const statuses = (mine ? deals?.mine_by_status : deals?.by_status) ?? []
 
     return {
-        statuses: resolved,
-        total: page.total,
-        sampled: page.total > page.items.length,
+        statuses: statuses
+            .filter((status) => status.count > 0)
+            .sort((a, b) => b.count - a.count),
+        total: (mine ? deals?.mine_total : deals?.total) ?? 0,
+        sampled: false,
     }
+}
+
+export interface PerformerCount {
+    id: number
+    first_name: string
+    last_name: string
+    deals: number
+    won: number
+}
+
+/** Deals and won deals for every person who has deals assigned. */
+export const getDealsByAssignee = async (): Promise<PerformerCount[]> => {
+    const deals = (await getDashboardSummary()).deals
+
+    if (!deals) {
+        return []
+    }
+
+    const wonStatus = findStatus(deals.by_status, WON)
+
+    return deals.by_assignee.map((person) => ({
+        id: person.user_id,
+        first_name: person.first_name,
+        last_name: person.last_name,
+        deals: person.total,
+        won: wonStatus ? (person.by_status[String(wonStatus.id)] ?? 0) : 0,
+    }))
 }
 
 /**

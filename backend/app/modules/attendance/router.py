@@ -1,3 +1,4 @@
+from app.common.scope import user_permissions
 from datetime import date
 
 from fastapi import APIRouter, Depends, Request, status, Query
@@ -22,13 +23,7 @@ router = APIRouter(
 
 
 def _has_permission(user, name: str) -> bool:
-    if not user.role:
-        return False
-
-    return name in {
-        rp.permission.name
-        for rp in user.role.role_permissions
-    }
+    return name in user_permissions(user)
 
 
 @router.post(

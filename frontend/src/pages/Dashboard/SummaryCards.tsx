@@ -180,7 +180,7 @@ function HrCards() {
 
 function UserCards({ userId }: { userId: number }) {
     const state = useWidget(
-        () => getDealTotals({ assigned_to: userId }),
+        () => getDealTotals(true),
         [userId],
     )
 

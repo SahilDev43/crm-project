@@ -38,8 +38,8 @@ function AdaptiveRow({ children }: { children: ReactNode[] }) {
         visible.length === 1
             ? ''
             : visible.length === 2
-              ? 'lg:grid-cols-2'
-              : 'lg:grid-cols-3'
+              ? 'xl:grid-cols-2'
+              : 'xl:grid-cols-3'
 
     return (
         <div className={`grid gap-5 sm:gap-6 ${cols}`}>{visible}</div>
@@ -122,8 +122,8 @@ function Dashboard() {
                 </div>
             )}
 
-            <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2">
+            <div className="grid gap-5 sm:gap-6 xl:grid-cols-3">
+                <div className="xl:col-span-2">
                     <AttendanceWidget
                         onChange={() => setAttendanceVersion((value) => value + 1)}
                     />

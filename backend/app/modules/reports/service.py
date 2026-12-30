@@ -1,3 +1,4 @@
+from app.common.scope import user_permissions
 import csv
 import io
 import math
@@ -45,11 +46,7 @@ class ReportService:
 
     @staticmethod
     def has_permission(user: User, permission: str) -> bool:
-        if not user.role:
-            return False
-        return permission in {
-            rp.permission.name for rp in user.role.role_permissions
-        }
+        return permission in user_permissions(user)
 
     @staticmethod
     def resolve_date_range(

@@ -51,8 +51,8 @@ function FilterBar({
 }: FilterBarProps) {
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="lg:col-span-2">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="xl:col-span-2">
                     <label className="block text-xs font-medium text-slate-500">
                         Date Range
                     </label>
@@ -61,7 +61,7 @@ function FilterBar({
                         onChange={(event) =>
                             onPresetChange(event.target.value as DateRangePreset)
                         }
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                     >
                         {PRESETS.map((value) => (
                             <option key={value} value={value}>
@@ -79,7 +79,7 @@ function FilterBar({
                         type="date"
                         value={dateFrom}
                         onChange={(event) => onDateFromChange(event.target.value)}
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                     />
                 </div>
 
@@ -91,7 +91,7 @@ function FilterBar({
                         type="date"
                         value={dateTo}
                         onChange={(event) => onDateToChange(event.target.value)}
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                     />
                 </div>
 
@@ -103,7 +103,7 @@ function FilterBar({
                         <select
                             value={employeeId}
                             onChange={(event) => onEmployeeChange(event.target.value)}
-                            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500"
                         >
                             <option value="">All Employees</option>
                             {employees.map((user) => (
@@ -121,7 +121,7 @@ function FilterBar({
                     <button
                         type="button"
                         onClick={onApply}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
                     >
                         Apply
                     </button>

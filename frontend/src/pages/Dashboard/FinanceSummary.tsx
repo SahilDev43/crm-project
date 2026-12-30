@@ -64,7 +64,7 @@ function FinanceSummary() {
                         {tiles.map((tile) => (
                             <div
                                 key={tile.label}
-                                className="rounded-lg border border-slate-200 px-3 py-2.5"
+                                className="min-w-0 rounded-lg border border-slate-200 px-3 py-2.5"
                             >
                                 <p
                                     className={`text-lg font-bold ${tile.tone}`}
@@ -73,7 +73,7 @@ function FinanceSummary() {
                                         ? '—'
                                         : formatCount(tile.value)}
                                 </p>
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                                <p className="text-[12px] font-medium uppercase text-slate-400 [overflow-wrap:anywhere]">
                                     {tile.label}
                                 </p>
                             </div>
