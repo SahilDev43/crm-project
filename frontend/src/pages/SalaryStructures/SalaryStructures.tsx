@@ -4,6 +4,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Eye,
+    Layers,
     Loader2,
     Pencil,
     Plus,
@@ -19,6 +20,10 @@ import {
 import { getApiErrorMessage } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
 import type { SalaryStructure } from '../../types/salaryStructure'
+import StatusPill from '../../components/ui/StatusPill'
+import EmptyState from '../../components/ui/EmptyState'
+import { formatDateTime, timeAgo } from '../../lib/format'
+import { activeTone } from '../Payroll/payrollDisplay'
 import SalaryStructureForm from './SalaryStructureForm'
 import SalaryStructureEdit from './SalaryStructureEdit'
 import SalaryStructureDelete from './SalaryStructureDelete'
@@ -212,88 +217,100 @@ function SalaryStructures() {
                         Loading salary structures...
                     </div>
                 ) : structures.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        {debouncedSearch || statusFilter
-                            ? 'No salary structures match the current filters.'
-                            : 'No salary structures found.'}
-                    </div>
+                    <EmptyState
+                        icon={Layers}
+                        title={
+                            debouncedSearch || statusFilter
+                                ? 'No salary structures match the current filters'
+                                : 'No salary structures found'
+                        }
+                        hint={
+                            debouncedSearch || statusFilter
+                                ? 'Try a different search or status.'
+                                : 'Create a structure, add components to it, then assign it to employees.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Name
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Code
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Description
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Status
-                                    </th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Structure</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {structures.map((structure) => (
-                                    <tr
-                                        key={structure.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={structure.id}>
 
-                                        <td className="px-6 py-4">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    navigate(
-                                                        `/salary-structures/${structure.id}`,
-                                                    )
-                                                }
-                                                className="font-medium text-slate-900 hover:text-red-600"
-                                            >
-                                                {structure.name}
-                                            </button>
-                                            <div className="mt-1 text-xs text-slate-400">
-                                                Structure #{structure.id}
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                                                    <Layers size={18} />
+                                                </span>
+
+                                                <div className="min-w-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            navigate(
+                                                                `/salary-structures/${structure.id}`,
+                                                            )
+                                                        }
+                                                        className="block max-w-full truncate text-left font-semibold text-slate-900 hover:text-red-600"
+                                                    >
+                                                        {structure.name}
+                                                    </button>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        {structure.code}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">
-                                                {structure.code}
-                                            </span>
+                                        <td>
+                                            {structure.description ? (
+                                                <span className="line-clamp-2 max-w-[18rem] text-slate-600">
+                                                    {structure.description}
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-400">
+                                                    —
+                                                </span>
+                                            )}
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            <span className="line-clamp-2 max-w-[18rem]">
-                                                {structure.description || '—'}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                                        <td>
+                                            <StatusPill
+                                                label={
                                                     structure.is_active
-                                                        ? 'bg-emerald-100 text-emerald-700'
-                                                        : 'bg-slate-100 text-slate-600'
-                                                }`}
-                                            >
-                                                {structure.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
-                                            </span>
+                                                        ? 'Active'
+                                                        : 'Inactive'
+                                                }
+                                                tone={activeTone(
+                                                    structure.is_active,
+                                                )}
+                                            />
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td
+                                            className="whitespace-nowrap"
+                                            title={formatDateTime(
+                                                structure.created_at,
+                                            )}
+                                        >
+                                            {timeAgo(structure.created_at)}
+                                        </td>
+
+                                        <td>
                                             <div className="flex justify-end gap-1">
 
                                                 <button

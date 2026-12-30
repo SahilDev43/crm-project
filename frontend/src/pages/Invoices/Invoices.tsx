@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
     Eye,
+    FileText,
     Pencil,
     Trash2,
     FileDown,
@@ -22,6 +23,10 @@ import InvoiceCreate from './InvoiceCreate'
 import InvoiceEdit from './InvoiceEdit'
 import InvoiceDelete from './InvoiceDelete'
 import InvoiceCancel from './InvoiceCancel'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
+import { invoiceStatusLabel, invoiceStatusTone } from './invoiceDisplay'
+import { formatDay } from '../../lib/format'
 
 function Invoices() {
     const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -114,47 +119,6 @@ function Invoices() {
         }
     }
 
-    const getStatusLabel = (status: number) => {
-        switch (status) {
-            case 1:
-                return 'Draft'
-            case 2:
-                return 'Issued'
-            case 3:
-                return 'Partially Paid'
-            case 4:
-                return 'Paid'
-            case 5:
-                return 'Overdue'
-            case 6:
-                return 'Cancelled'
-            case 7:
-                return 'Void'
-            default:
-                return 'Unknown'
-        }
-    }
-
-    const getStatusClass = (status: number) => {
-        switch (status) {
-            case 1:
-                return 'bg-slate-100 text-slate-700'
-            case 2:
-                return 'bg-red-50 text-red-700'
-            case 3:
-                return 'bg-yellow-50 text-yellow-700'
-            case 4:
-                return 'bg-green-50 text-green-700'
-            case 5:
-                return 'bg-orange-50 text-orange-700'
-            case 6:
-            case 7:
-                return 'bg-red-50 text-red-700'
-            default:
-                return 'bg-slate-100 text-slate-700'
-        }
-    }
-
     return (
         <div className="p-6">
 
@@ -192,107 +156,86 @@ function Invoices() {
                         Loading invoices...
                     </div>
                 ) : invoices.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        No invoices found.
-                    </div>
+                    <EmptyState
+                        icon={FileText}
+                        title="No invoices found"
+                        hint="Create an invoice for a deal and it will show up here."
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Invoice
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Customer
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Company
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Invoice Date
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Due Date
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Total
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Status
-                                    </th>
-
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
-
+                                    <th>Invoice</th>
+                                    <th>Customer</th>
+                                    <th>Dated</th>
+                                    <th className="text-right">Total</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {invoices.map((invoice) => (
-                                    <tr
-                                        key={invoice.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={invoice.id}>
 
-                                        <td className="px-6 py-4">
-                                            <p className="font-medium text-slate-900">
-                                                {invoice.invoice_number}
-                                            </p>
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                                                    <FileText size={18} />
+                                                </span>
 
-                                            <p className="mt-1 text-xs text-slate-400">
-                                                #{invoice.id}
-                                            </p>
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {invoice.invoice_number}
+                                                    </p>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        {invoice.company_name}
+                                                    </p>
+                                                </div>
+                                            </div>
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <p className="text-sm font-medium text-slate-700">
+                                        <td>
+                                            <p className="font-medium text-slate-700">
                                                 {invoice.customer_name}
                                             </p>
 
                                             {invoice.customer_email && (
-                                                <p className="mt-1 text-xs text-slate-400">
+                                                <p className="mt-0.5 text-xs text-slate-500">
                                                     {invoice.customer_email}
                                                 </p>
                                             )}
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-700">
-                                            {invoice.company_name}
+                                        <td className="whitespace-nowrap">
+                                            <p className="text-slate-700">
+                                                {formatDay(invoice.invoice_date)}
+                                            </p>
+
+                                            {invoice.due_date && (
+                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                    Due {formatDay(invoice.due_date)}
+                                                </p>
+                                            )}
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {invoice.invoice_date}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {invoice.due_date || '—'}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm font-semibold text-slate-900">
+                                        <td className="whitespace-nowrap text-right font-semibold tabular-nums text-slate-900">
                                             {invoice.grand_total}
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClass(invoice.status)}`}
-                                            >
-                                                {getStatusLabel(invoice.status)}
-                                            </span>
+                                        <td>
+                                            <StatusPill
+                                                label={invoiceStatusLabel(invoice.status)}
+                                                tone={invoiceStatusTone(invoice.status)}
+                                            />
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td>
 
                                             <div className="flex justify-end gap-1">
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+    Banknote,
     ChevronLeft,
     ChevronRight,
     Loader2,
@@ -18,12 +19,15 @@ import {
     employeeName,
     formatCurrency,
     formatDate,
-    salaryStatusBadge,
     salaryStatusLabel,
 } from '../../lib/payroll'
 import type { EmployeeSalary } from '../../types/employeeSalary'
 import type { SalaryStructure } from '../../types/salaryStructure'
 import type { User } from '../../types/user'
+import Avatar from '../../components/ui/Avatar'
+import StatusPill from '../../components/ui/StatusPill'
+import EmptyState from '../../components/ui/EmptyState'
+import { salaryStatusTone } from '../Payroll/payrollDisplay'
 import EmployeeSalaryForm from './EmployeeSalaryForm'
 import EmployeeSalaryEdit from './EmployeeSalaryEdit'
 import EmployeeSalaryDelete from './EmployeeSalaryDelete'
@@ -227,103 +231,105 @@ function EmployeeSalaries() {
                         Loading employee salaries...
                     </div>
                 ) : salaries.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        {userFilter || statusFilter
-                            ? 'No employee salaries match the current filters.'
-                            : 'No employee salaries assigned yet.'}
-                    </div>
+                    <EmptyState
+                        icon={Banknote}
+                        title={
+                            userFilter || statusFilter
+                                ? 'No employee salaries match the current filters'
+                                : 'No employee salaries assigned yet'
+                        }
+                        hint={
+                            userFilter || statusFilter
+                                ? 'Try a different employee or status.'
+                                : 'Assign a salary structure and basic pay to an employee to get started.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Employee
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Salary Structure
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Basic Salary
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Gross Salary
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Effective From
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Effective To
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Status
-                                    </th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Employee</th>
+                                    <th>Salary Structure</th>
+                                    <th className="text-right">Basic Salary</th>
+                                    <th className="text-right">Gross Salary</th>
+                                    <th>Effective From</th>
+                                    <th>Effective To</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {salaries.map((salary) => (
-                                    <tr
-                                        key={salary.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={salary.id}>
 
-                                        <td className="px-6 py-4">
-                                            <div className="font-medium text-slate-900">
-                                                {labelFor(salary)}
-                                            </div>
-                                            <div className="mt-1 text-xs text-slate-400">
-                                                {usersById.get(salary.user_id)
-                                                    ?.email ?? ''}
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <Avatar name={labelFor(salary)} />
+
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {labelFor(salary)}
+                                                    </p>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        {usersById.get(
+                                                            salary.user_id,
+                                                        )?.email ?? ''}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
+                                        <td>
                                             {structuresById.get(
                                                 salary.salary_structure_id,
                                             )?.name ??
                                                 `Structure #${salary.salary_structure_id}`}
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm font-medium text-slate-800">
-                                            {formatCurrency(salary.basic_salary)}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {formatCurrency(salary.gross_salary)}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {formatDate(salary.effective_from)}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {salary.effective_to
-                                                ? formatDate(
-                                                      salary.effective_to,
-                                                  )
-                                                : 'Ongoing'}
-                                        </td>
-
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${salaryStatusBadge(
-                                                    salary.status,
-                                                )}`}
-                                            >
-                                                {salaryStatusLabel(
-                                                    salary.status,
+                                        <td className="whitespace-nowrap text-right tabular-nums">
+                                            <span className="font-semibold text-slate-900">
+                                                {formatCurrency(
+                                                    salary.basic_salary,
                                                 )}
                                             </span>
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td className="whitespace-nowrap text-right tabular-nums">
+                                            {formatCurrency(salary.gross_salary)}
+                                        </td>
+
+                                        <td className="whitespace-nowrap">
+                                            {formatDate(salary.effective_from)}
+                                        </td>
+
+                                        <td className="whitespace-nowrap">
+                                            {salary.effective_to ? (
+                                                formatDate(salary.effective_to)
+                                            ) : (
+                                                <span className="text-slate-500">
+                                                    Ongoing
+                                                </span>
+                                            )}
+                                        </td>
+
+                                        <td>
+                                            <StatusPill
+                                                label={salaryStatusLabel(
+                                                    salary.status,
+                                                )}
+                                                tone={salaryStatusTone(
+                                                    salary.status,
+                                                )}
+                                            />
+                                        </td>
+
+                                        <td>
                                             <div className="flex justify-end gap-1">
 
                                                 {canUpdate && (

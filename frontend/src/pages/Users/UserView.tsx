@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { X, Camera, Trash2 } from 'lucide-react'
+import { Building2, Camera, Mail, Phone, Trash2, UserCog, UserRound } from 'lucide-react'
 
 import { getUser, uploadUserProfileImage, removeUserProfileImage } from '../../api/users'
 import { getCompanies } from '../../api/companies'
@@ -8,6 +8,18 @@ import { getAssetUrl } from '../../api/client'
 import type { User } from '../../types/user'
 import type { Company } from '../../types/company'
 import type { Role } from '../../types/role'
+import Avatar from '../../components/ui/Avatar'
+import {
+    DetailChip,
+    DetailGrid,
+    DetailIcon,
+    DetailModal,
+    DetailRows,
+    DetailSection,
+    DetailTile,
+} from '../../components/ui/DetailModal'
+import StatusPill from '../../components/ui/StatusPill'
+import { formatDate, formatDateTime } from '../../lib/format'
 
 interface UserViewProps {
     userId: number
@@ -132,218 +144,128 @@ function UserView({
         }
     }
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
-            <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-
-                    <div>
-                        <h2 className="text-lg font-semibold text-slate-900">
-                            User Details
-                        </h2>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                            View user information
-                        </p>
+    if (loading || error || !user) {
+        return (
+            <DetailModal
+                title="User details"
+                media={<DetailIcon icon={UserRound} />}
+                onClose={onClose}
+            >
+                {loading ? (
+                    <div className="py-10 text-center text-sm text-slate-500">
+                        Loading user...
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                        <X size={18} />
-                    </button>
-
-                </div>
-
-                <div className="p-6">
-
-                    {loading && (
-                        <div className="py-10 text-center text-sm text-slate-500">
-                            Loading user...
-                        </div>
-                    )}
-
-                    {!loading && error && (
+                ) : (
+                    error && (
                         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
                             {error}
                         </div>
+                    )
+                )}
+            </DetailModal>
+        )
+    }
+
+    const fullName = `${user.first_name} ${user.last_name}`
+
+    return (
+        <DetailModal
+            title={fullName}
+            subtitle={`${user.email} · Added ${formatDate(user.created_at)}`}
+            media={
+                <div className="relative shrink-0">
+
+                    {user.profile_image ? (
+                        <img
+                            src={getAssetUrl(user.profile_image)}
+                            alt={fullName}
+                            className="h-14 w-14 rounded-2xl object-cover"
+                        />
+                    ) : (
+                        <Avatar name={fullName} size="lg" />
                     )}
-
-                    {!loading && !error && user && (
-                        <div className="space-y-6">
-
-                            <div className="flex items-center gap-4">
-
-                                <div className="flex flex-col items-center">
-
-                                    <div className="relative">
-
-                                        {user.profile_image ? (
-                                            <img
-                                                src={getAssetUrl(user.profile_image)}
-                                                alt={`${user.first_name} ${user.last_name}`}
-                                                className="h-24 w-24 rounded-full object-cover ring-4 ring-slate-100"
-                                            />
-                                        ) : (
-                                            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-red-50 text-3xl font-semibold text-red-600 ring-4 ring-slate-100">
-                                                {user.first_name
-                                                    .charAt(0)
-                                                    .toUpperCase()}
-                                            </div>
-                                        )}
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                fileInputRef.current?.click()
-                                            }
-                                            disabled={uploadingImage}
-                                            className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700 disabled:opacity-50"
-                                            title="Change profile image"
-                                        >
-                                            <Camera size={15} />
-                                        </button>
-
-                                    </div>
-
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleImageUpload}
-                                        className="hidden"
-                                    />
-
-                                    <h3 className="mt-4 text-xl font-semibold text-slate-900">
-                                        {user.first_name} {user.last_name}
-                                    </h3>
-
-                                    <p className="text-sm text-slate-500">
-                                        User #{user.id}
-                                    </p>
-
-                                    {user.profile_image && (
-                                        <button
-                                            type="button"
-                                            onClick={handleRemoveImage}
-                                            disabled={uploadingImage}
-                                            className="mt-3 flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
-                                        >
-                                            <Trash2 size={14} />
-
-                                            {uploadingImage
-                                                ? 'Processing...'
-                                                : 'Remove Image'}
-                                        </button>
-                                    )}
-
-                                    {imageError && (
-                                        <div className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-center text-sm text-red-600">
-                                            {imageError}
-                                        </div>
-                                    )}
-
-                                </div>
-
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Email
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-700">
-                                        {user.email}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Phone
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-700">
-                                        {user.phone || '—'}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Company
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-700">
-                                        {companyName}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Role
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-700">
-                                        {roleName}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Status
-                                    </p>
-
-                                    <span
-                                        className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${user.is_active
-                                            ? 'bg-green-50 text-green-700'
-                                            : 'bg-slate-100 text-slate-500'
-                                            }`}
-                                    >
-                                        {user.is_active
-                                            ? 'Active'
-                                            : 'Inactive'}
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-medium uppercase text-slate-400">
-                                        Created
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-slate-700">
-                                        {new Date(
-                                            user.created_at
-                                        ).toLocaleString()}
-                                    </p>
-                                </div>
-
-                            </div>
-
-                        </div>
-                    )}
-
-                </div>
-
-                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
 
                     <button
                         type="button"
-                        onClick={onClose}
-                        className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+                        onClick={() =>
+                            fileInputRef.current?.click()
+                        }
+                        disabled={uploadingImage}
+                        className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow ring-2 ring-white hover:bg-red-700 disabled:opacity-50"
+                        title="Change profile image"
                     >
-                        Close
+                        <Camera size={13} />
                     </button>
 
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                    />
+
                 </div>
+            }
+            pills={
+                <>
+                    <StatusPill
+                        label={user.is_active ? 'Active' : 'Inactive'}
+                        tone={user.is_active ? 'green' : 'slate'}
+                    />
+                    {roleName !== '-' && <DetailChip icon={UserCog}>{roleName}</DetailChip>}
+                    {companyName !== '-' && <DetailChip icon={Building2}>{companyName}</DetailChip>}
+                </>
+            }
+            actions={
+                user.profile_image && (
+                    <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        disabled={uploadingImage}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    >
+                        <Trash2 size={15} />
 
-            </div>
+                        {uploadingImage
+                            ? 'Processing...'
+                            : 'Remove Image'}
+                    </button>
+                )
+            }
+            footerNote={`User #${user.id}`}
+            onClose={onClose}
+        >
+            {imageError && (
+                <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                    {imageError}
+                </div>
+            )}
 
-        </div>
+            <DetailSection title="Contact">
+                <DetailGrid>
+                    <DetailTile icon={Mail} label="Email" value={user.email} href={`mailto:${user.email}`} />
+                    <DetailTile icon={Phone} label="Phone" value={user.phone} />
+                </DetailGrid>
+            </DetailSection>
+
+            <DetailSection title="Access">
+                <DetailGrid>
+                    <DetailTile icon={Building2} label="Company" value={companyName === '-' ? '' : companyName} />
+                    <DetailTile icon={UserCog} label="Role" value={roleName === '-' ? '' : roleName} />
+                </DetailGrid>
+            </DetailSection>
+
+            <DetailSection title="Record">
+                <DetailRows
+                    rows={[
+                        ['User ID', `#${user.id}`],
+                        ['Created', formatDateTime(user.created_at)],
+                        ['Last updated', user.updated_at ? formatDateTime(user.updated_at) : ''],
+                    ]}
+                />
+            </DetailSection>
+        </DetailModal>
     )
 }
 

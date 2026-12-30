@@ -10,6 +10,8 @@
  *   session still open                     -> Working
  */
 
+import StatusPill, { type PillTone } from '../../components/ui/StatusPill'
+
 export const ABSENT_LIMIT_SECONDS = 17100 // 4h 45m
 export const HALF_DAY_LIMIT_SECONDS = 22500 // 6h 15m
 export const FULL_DAY_LIMIT_SECONDS = 31500 // 8h 45m
@@ -24,6 +26,8 @@ export type WorkSummaryKey =
 export interface WorkSummary {
     key: WorkSummaryKey
     label: string
+    /** Colour of the status pill. */
+    tone: PillTone
     className: string
     description: string
 }
@@ -37,6 +41,7 @@ export const getWorkSummary = (
         return {
             key: 'working',
             label: 'Working',
+            tone: 'blue',
             className: 'bg-emerald-100 text-emerald-700',
             description: 'Currently punched in',
         }
@@ -46,6 +51,7 @@ export const getWorkSummary = (
         return {
             key: 'absent',
             label: 'Absent',
+            tone: 'red',
             className: 'bg-red-100 text-red-700',
             description: 'Worked less than 4h 45m',
         }
@@ -55,6 +61,7 @@ export const getWorkSummary = (
         return {
             key: 'half-day',
             label: 'Half Day',
+            tone: 'amber',
             className: 'bg-amber-100 text-amber-700',
             description: 'Worked 4h 45m to 6h 15m',
         }
@@ -64,6 +71,7 @@ export const getWorkSummary = (
         return {
             key: 'short-leave',
             label: 'Short Leave',
+            tone: 'violet',
             className: 'bg-orange-100 text-orange-700',
             description: 'Worked 6h 15m to 8h 45m',
         }
@@ -72,6 +80,7 @@ export const getWorkSummary = (
     return {
         key: 'full-day',
         label: 'Full Day',
+        tone: 'green',
         className: 'bg-emerald-100 text-emerald-700',
         description: 'Worked 8h 45m or more',
     }
@@ -95,11 +104,8 @@ export function WorkSummaryBadge({
     )
 
     return (
-        <span
-            title={summary.description}
-            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${summary.className}`}
-        >
-            {summary.label}
+        <span title={summary.description} className="inline-flex">
+            <StatusPill label={summary.label} tone={summary.tone} />
         </span>
     )
 }

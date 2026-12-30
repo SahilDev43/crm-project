@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
-  FileText,
+  Handshake,
   Loader2,
   Search,
   Eye,
@@ -20,7 +20,11 @@ import { useAuth } from '../../auth/AuthContext'
 import type { Company } from '../../types/company'
 import type { Deal, DealStatus } from '../../types/deal'
 import type { User } from '../../types/user'
+import Avatar from '../../components/ui/Avatar'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
 import DealModal from './DealModal'
+import { dealStatusTone } from './dealDisplay'
 
 const PAGE_SIZE = 10
 
@@ -210,33 +214,127 @@ function Deals() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         {loading ? (
-          <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-red-600" />Loading deals...</div>
+          <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-slate-500">
+            <Loader2 className="h-5 w-5 animate-spin text-red-600" />
+            Loading deals...
+          </div>
         ) : deals.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-slate-500"><FileText className="h-8 w-8 text-slate-300" />{debouncedSearch ? `No deals match "${debouncedSearch}".` : 'No deals found.'}</div>
+          <EmptyState
+            icon={Handshake}
+            title={debouncedSearch ? `No deals match "${debouncedSearch}"` : 'No deals found'}
+            hint={
+              debouncedSearch
+                ? 'Try a different search or clear the company filter.'
+                : 'Deals appear here when a lead is added to a deal.'
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-slate-200 bg-slate-50">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Deal</th>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Client</th>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Company</th>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Status</th>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Assigned To</th>
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">Budget</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">Actions</th>
+                  <th>Deal</th>
+                  <th>Client</th>
+                  <th>Company</th>
+                  <th>Status</th>
+                  <th>Assigned To</th>
+                  <th className="text-right">Budget</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+
+              <tbody>
                 {deals.map((deal) => (
-                  <tr key={deal.id} className="hover:bg-slate-50">
-                    <td className="px-6 py-4"><p className="font-medium text-slate-900">{deal.title}</p><p className="mt-1 text-xs text-slate-500">Deal #{deal.id}</p></td>
-                    <td className="px-6 py-4"><p className="text-sm text-slate-700">{deal.client_name}</p><p className="mt-1 text-xs text-slate-500">{deal.client_email || '—'}</p></td>
-                    <td className="px-6 py-4 text-sm text-slate-700">{companyName(deal.company_id)}</td>
-                    <td className="px-6 py-4"><span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{statusName(deal.deal_status_id)}</span></td>
-                    <td className="px-6 py-4 text-sm text-slate-700">{assigneeName(deal.assigned_to)}</td>
-                    <td className="px-6 py-4 text-sm text-slate-700">{deal.budget || '—'}</td>
-                    <td className="px-6 py-4"><div className="flex justify-end gap-1"><button type="button" onClick={() => setModal({ id: deal.id, mode: 'view' })} title="View" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Eye size={16} /></button><button type="button" onClick={() => setModal({ id: deal.id, mode: 'edit' })} title="Edit" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Pencil size={16} /></button><button type="button" onClick={() => setModal({ id: deal.id, mode: 'assign' })} title="Assign" className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"><UserPlus size={16} /></button><button type="button" onClick={() => acceptDeal(deal)} disabled={Boolean(deal.assigned_to) || !currentUser} title={deal.assigned_to ? 'Already assigned' : 'Accept Deal'} className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"><CheckCircle size={16} /></button><button type="button" onClick={() => setDealToDelete(deal)} title="Delete" className="rounded-lg p-2 text-red-500 hover:bg-red-50"><Trash2 size={16} /></button></div></td>
+                  <tr key={deal.id}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={deal.title} />
+
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">{deal.title}</p>
+                          <p className="truncate text-xs text-slate-500">Deal #{deal.id}</p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <p className="text-slate-700">{deal.client_name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{deal.client_email || '—'}</p>
+                    </td>
+
+                    <td>{companyName(deal.company_id)}</td>
+
+                    <td>
+                      <StatusPill
+                        label={statusName(deal.deal_status_id)}
+                        tone={dealStatusTone(statuses.find((status) => status.id === deal.deal_status_id))}
+                      />
+                    </td>
+
+                    <td>
+                      {deal.assigned_to ? (
+                        <div className="flex items-center gap-2">
+                          <Avatar name={assigneeName(deal.assigned_to)} size="sm" />
+                          <span className="whitespace-nowrap">{assigneeName(deal.assigned_to)}</span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">{assigneeName(deal.assigned_to)}</span>
+                      )}
+                    </td>
+
+                    <td className="whitespace-nowrap text-right font-medium tabular-nums text-slate-900">
+                      {deal.budget || <span className="font-normal text-slate-400">—</span>}
+                    </td>
+
+                    <td>
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setModal({ id: deal.id, mode: 'view' })}
+                          title="View"
+                          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                        >
+                          <Eye size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setModal({ id: deal.id, mode: 'edit' })}
+                          title="Edit"
+                          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                        >
+                          <Pencil size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setModal({ id: deal.id, mode: 'assign' })}
+                          title="Assign"
+                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                        >
+                          <UserPlus size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => acceptDeal(deal)}
+                          disabled={Boolean(deal.assigned_to) || !currentUser}
+                          title={deal.assigned_to ? 'Already assigned' : 'Accept Deal'}
+                          className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <CheckCircle size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDealToDelete(deal)}
+                          title="Delete"
+                          className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -255,8 +353,61 @@ function Deals() {
           </div>
         </div>
       )}
-      {modal && <DealModal dealId={modal.id} mode={modal.mode} companies={companies} users={users} statuses={statuses} onClose={() => setModal(null)} onSuccess={refresh} />}
-      {dealToDelete && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-md rounded-xl bg-white shadow-xl"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-4"><h2 className="text-lg font-semibold text-slate-900">Delete Deal</h2><button type="button" onClick={() => setDealToDelete(null)} disabled={deleting} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button></div><div className="p-6 text-sm text-slate-600">Delete <span className="font-semibold text-slate-900">{dealToDelete.title}</span>? This action cannot be undone.</div><div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4"><button type="button" onClick={() => setDealToDelete(null)} disabled={deleting} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700">Cancel</button><button type="button" onClick={confirmDelete} disabled={deleting} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{deleting ? 'Deleting...' : 'Delete Deal'}</button></div></div></div>}
+
+      {modal && (
+        <DealModal
+          dealId={modal.id}
+          mode={modal.mode}
+          companies={companies}
+          users={users}
+          statuses={statuses}
+          onClose={() => setModal(null)}
+          onSuccess={refresh}
+        />
+      )}
+
+      {dealToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-900">Delete Deal</h2>
+
+              <button
+                type="button"
+                onClick={() => setDealToDelete(null)}
+                disabled={deleting}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 text-sm text-slate-600">
+              Delete <span className="font-semibold text-slate-900">{dealToDelete.title}</span>? This action cannot be undone.
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setDealToDelete(null)}
+                disabled={deleting}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete Deal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

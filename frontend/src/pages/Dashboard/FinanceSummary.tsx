@@ -60,7 +60,7 @@ function FinanceSummary() {
                 <WidgetError onRetry={reload} />
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {tiles.map((tile) => (
                             <div
                                 key={tile.label}

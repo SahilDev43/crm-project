@@ -3,7 +3,14 @@ import {
     useEffect,
     useState,
 } from 'react'
-import { Eye, Loader2, Pencil, RotateCcw, Search } from 'lucide-react'
+import {
+    CalendarClock,
+    Eye,
+    Loader2,
+    Pencil,
+    RotateCcw,
+    Search,
+} from 'lucide-react'
 
 import {
     getAttendance,
@@ -21,6 +28,9 @@ import { formatDate, formatDuration, formatTime } from './attendanceFormat'
 import { WorkSummaryBadge } from './attendanceStatus'
 import AttendanceDetailModal from './AttendanceDetailModal'
 import AttendanceEditModal from './AttendanceEditModal'
+import Avatar from '../../components/ui/Avatar'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
 
 const PAGE_SIZE = 10
 
@@ -309,53 +319,33 @@ function Attendance() {
                         Loading attendance...
                     </div>
                 ) : items.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        No attendance records found.
-                    </div>
+                    <EmptyState
+                        icon={CalendarClock}
+                        title="No attendance records found"
+                        hint={
+                            hasFilters
+                                ? 'Try clearing the filters to see more days.'
+                                : 'Records appear here once users punch in.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Date
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        User
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Attendance
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Punch In
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Punch Out
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Total Time
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Sessions
-                                    </th>
-
-                                    <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Remarks
-                                    </th>
-
-                                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>User</th>
+                                    <th>Date</th>
+                                    <th>Attendance</th>
+                                    <th>Punch In</th>
+                                    <th>Punch Out</th>
+                                    <th className="text-right">Total Time</th>
+                                    <th className="text-right">Sessions</th>
+                                    <th>Remarks</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
                                 {items.map((record) => {
                                     const times = deriveRowTimes(
                                         sessionsMap[record.id]
@@ -366,29 +356,32 @@ function Attendance() {
                                         : '—'
 
                                     return (
-                                        <tr
-                                            key={record.id}
-                                            className="hover:bg-slate-50"
-                                        >
-                                            <td className="px-4 py-4 text-sm text-slate-600">
+                                        <tr key={record.id}>
+                                            <td>
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar name={userName} />
+
+                                                    <div className="min-w-0">
+                                                        <p className="truncate font-semibold text-slate-900">
+                                                            {userName}
+                                                        </p>
+
+                                                        {record.user?.email && (
+                                                            <p className="truncate text-xs text-slate-500">
+                                                                {record.user.email}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+
+                                            <td className="whitespace-nowrap text-slate-600">
                                                 {formatDate(
                                                     record.attendance_date
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <p className="text-sm font-medium text-slate-800">
-                                                    {userName}
-                                                </p>
-
-                                                {record.user?.email && (
-                                                    <p className="mt-0.5 text-xs text-slate-400">
-                                                        {record.user.email}
-                                                    </p>
-                                                )}
-                                            </td>
-
-                                            <td className="px-4 py-4">
+                                            <td>
                                                 {times === null ? (
                                                     <span className="text-slate-300">
                                                         …
@@ -408,7 +401,7 @@ function Attendance() {
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4 text-sm text-slate-600">
+                                            <td className="whitespace-nowrap text-slate-600">
                                                 {times === null ? (
                                                     <span className="text-slate-300">
                                                         …
@@ -422,15 +415,16 @@ function Attendance() {
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4 text-sm text-slate-600">
+                                            <td className="whitespace-nowrap text-slate-600">
                                                 {times === null ? (
                                                     <span className="text-slate-300">
                                                         …
                                                     </span>
                                                 ) : times.hasOpenSession ? (
-                                                    <span className="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-                                                        Active
-                                                    </span>
+                                                    <StatusPill
+                                                        label="Active"
+                                                        tone="green"
+                                                    />
                                                 ) : times.lastPunchOut ? (
                                                     formatTime(
                                                         times.lastPunchOut
@@ -440,13 +434,13 @@ function Attendance() {
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4 text-sm font-medium text-slate-800">
+                                            <td className="whitespace-nowrap text-right font-semibold tabular-nums text-slate-900">
                                                 {formatDuration(
                                                     record.total_time
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4 text-sm text-slate-600">
+                                            <td className="text-right tabular-nums text-slate-600">
                                                 {record.session_count > 0 ? (
                                                     <button
                                                         type="button"
@@ -464,13 +458,13 @@ function Attendance() {
                                                 )}
                                             </td>
 
-                                            <td className="px-4 py-4 text-sm text-slate-600">
+                                            <td className="text-slate-600">
                                                 <span className="line-clamp-2 max-w-[16rem]">
                                                     {record.remarks || '—'}
                                                 </span>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td>
                                                 <div className="flex justify-end gap-1">
                                                     <button
                                                         type="button"

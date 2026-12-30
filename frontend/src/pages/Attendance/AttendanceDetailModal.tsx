@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import {
+    Clock,
+    Layers,
+    Loader2,
+    LogIn,
+    LogOut,
+    MessageSquareText,
+    Timer,
+} from 'lucide-react'
 
 import { getAttendanceSessions } from '../../api/attendance'
 import { getApiErrorMessage } from '../../api/errors'
@@ -15,30 +23,20 @@ import {
     formatTime,
 } from './attendanceFormat'
 import { getWorkSummary } from './attendanceStatus'
+import Avatar from '../../components/ui/Avatar'
+import {
+    DetailChip,
+    DetailGrid,
+    DetailModal,
+    DetailSection,
+    DetailText,
+    DetailTile,
+} from '../../components/ui/DetailModal'
+import StatusPill from '../../components/ui/StatusPill'
 
 interface AttendanceDetailModalProps {
     attendance: Attendance
     onClose: () => void
-}
-
-function Info({
-    label,
-    value,
-}: {
-    label: string
-    value: string
-}) {
-    return (
-        <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                {label}
-            </p>
-
-            <p className="mt-1 text-sm font-semibold text-slate-900">
-                {value}
-            </p>
-        </div>
-    )
 }
 
 function AttendanceDetailModal({
@@ -128,194 +126,156 @@ function AttendanceDetailModal({
     const isPresent = summary.key !== 'absent'
 
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-4">
-            <div className="mx-auto my-8 w-full max-w-2xl rounded-xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <div>
-                        <h2 className="text-xl font-bold text-slate-900">
-                            Attendance Details
-                        </h2>
+        <DetailModal
+            title={userName}
+            subtitle={
+                attendance.user?.email
+                    ? `${formatDate(attendance.attendance_date)} · ${attendance.user.email}`
+                    : formatDate(attendance.attendance_date)
+            }
+            media={<Avatar name={userName} size="lg" />}
+            pills={
+                <>
+                    <StatusPill
+                        label={summary.label}
+                        tone={summary.tone}
+                    />
 
-                        <p className="mt-1 text-sm text-slate-500">
-                            {userName} ·{' '}
-                            {formatDate(attendance.attendance_date)}
-                        </p>
+                    {summary.label !== (isPresent ? 'Present' : 'Absent') && (
+                        <StatusPill
+                            label={isPresent ? 'Present' : 'Absent'}
+                            tone={isPresent ? 'green' : 'red'}
+                        />
+                    )}
 
-                        {attendance.user?.email && (
-                            <p className="text-xs text-slate-400">
-                                {attendance.user.email}
-                            </p>
+                    <DetailChip icon={Clock}>
+                        {summary.description}
+                    </DetailChip>
+                </>
+            }
+            footerNote={`Attendance #${attendance.id}`}
+            onClose={onClose}
+        >
+            <DetailSection title="Day summary">
+                <DetailGrid>
+                    <DetailTile
+                        icon={LogIn}
+                        label="Punch In"
+                        value={
+                            firstPunchIn
+                                ? formatTime(firstPunchIn)
+                                : null
+                        }
+                        keepEmpty
+                    />
+
+                    <DetailTile
+                        icon={LogOut}
+                        label="Punch Out"
+                        value={
+                            hasOpenSession
+                                ? 'Still active'
+                                : lastPunchOut
+                                  ? formatTime(lastPunchOut)
+                                  : null
+                        }
+                        keepEmpty
+                    />
+
+                    <DetailTile
+                        icon={Timer}
+                        label="Time Spent"
+                        value={formatDuration(
+                            attendance.total_time
                         )}
+                    />
+
+                    <DetailTile
+                        icon={Layers}
+                        label="Sessions"
+                        value={String(sessionCount)}
+                    />
+                </DetailGrid>
+            </DetailSection>
+
+            {attendance.remarks && (
+                <DetailSection title="Remarks">
+                    <DetailText icon={MessageSquareText}>
+                        {attendance.remarks}
+                    </DetailText>
+                </DetailSection>
+            )}
+
+            <DetailSection title="Punch sessions">
+                {loading ? (
+                    <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
+                        <Loader2
+                            size={16}
+                            className="animate-spin"
+                        />
+                        Loading sessions...
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                        <X size={20} />
-                    </button>
-                </div>
-
-                <div className="space-y-6 p-6">
-                    {/* Summary */}
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                        <span
-                            className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${summary.className}`}
-                        >
-                            {summary.label}
-                        </span>
-
-                        <span
-                            className={`text-sm font-medium ${isPresent ? 'text-emerald-600' : 'text-red-600'}`}
-                        >
-                            {isPresent ? 'Present' : 'Absent'}
-                        </span>
-
-                        <span className="text-sm text-slate-500">
-                            {summary.description}
-                        </span>
+                ) : error ? (
+                    <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                        {error}
                     </div>
-
-                    {/* Key figures */}
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                        <Info
-                            label="Punch In"
-                            value={
-                                firstPunchIn
-                                    ? formatTime(firstPunchIn)
-                                    : '—'
-                            }
-                        />
-
-                        <Info
-                            label="Punch Out"
-                            value={
-                                hasOpenSession
-                                    ? 'Still active'
-                                    : lastPunchOut
-                                      ? formatTime(lastPunchOut)
-                                      : '—'
-                            }
-                        />
-
-                        <Info
-                            label="Time Spent"
-                            value={formatDuration(
-                                attendance.total_time
-                            )}
-                        />
-
-                        <Info
-                            label="Sessions"
-                            value={String(sessionCount)}
-                        />
-
-                        <Info
-                            label="Remarks"
-                            value={attendance.remarks || '—'}
-                        />
+                ) : sessions.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-white py-6 text-center text-sm text-slate-500">
+                        No punch sessions for this day.
                     </div>
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr>
+                                    <th>Punch In</th>
+                                    <th>Punch Out</th>
+                                    <th className="text-right">Duration</th>
+                                    <th>Auto Closed</th>
+                                </tr>
+                            </thead>
 
-                    {/* Sessions */}
-                    <div>
-                        <h3 className="mb-3 text-sm font-semibold text-slate-900">
-                            Punch Sessions
-                        </h3>
+                            <tbody>
+                                {sessions.map((session) => (
+                                    <tr key={session.id}>
+                                        <td className="whitespace-nowrap">
+                                            {formatDateTime(
+                                                session.punch_in_at
+                                            )}
+                                        </td>
 
-                        {loading ? (
-                            <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
-                                <Loader2
-                                    size={16}
-                                    className="animate-spin"
-                                />
-                                Loading sessions...
-                            </div>
-                        ) : error ? (
-                            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                                {error}
-                            </div>
-                        ) : sessions.length === 0 ? (
-                            <div className="rounded-lg border border-dashed border-slate-200 py-6 text-center text-sm text-slate-500">
-                                No punch sessions for this day.
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto rounded-xl border border-slate-200">
-                                <table className="w-full text-left">
-                                    <thead className="border-b border-slate-200 bg-slate-50">
-                                        <tr>
-                                            <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                                Punch In
-                                            </th>
+                                        <td className="whitespace-nowrap">
+                                            {session.punch_out_at ? (
+                                                formatDateTime(
+                                                    session.punch_out_at
+                                                )
+                                            ) : (
+                                                <StatusPill
+                                                    label="Currently Active"
+                                                    tone="green"
+                                                />
+                                            )}
+                                        </td>
 
-                                            <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                                Punch Out
-                                            </th>
+                                        <td className="whitespace-nowrap text-right font-semibold tabular-nums text-slate-900">
+                                            {formatDuration(
+                                                session.total_time
+                                            )}
+                                        </td>
 
-                                            <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                                Duration
-                                            </th>
-
-                                            <th className="px-4 py-3 text-xs font-semibold uppercase text-slate-500">
-                                                Auto Closed
-                                            </th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody className="divide-y divide-slate-100">
-                                        {sessions.map((session) => (
-                                            <tr key={session.id}>
-                                                <td className="px-4 py-3 text-sm text-slate-700">
-                                                    {formatDateTime(
-                                                        session.punch_in_at
-                                                    )}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm">
-                                                    {session.punch_out_at ? (
-                                                        <span className="text-slate-700">
-                                                            {formatDateTime(
-                                                                session.punch_out_at
-                                                            )}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                                                            Currently Active
-                                                        </span>
-                                                    )}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-slate-700">
-                                                    {formatDuration(
-                                                        session.total_time
-                                                    )}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-slate-600">
-                                                    {session.auto_closed
-                                                        ? 'Yes'
-                                                        : 'No'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
+                                        <td className="text-slate-600">
+                                            {session.auto_closed
+                                                ? 'Yes'
+                                                : 'No'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
-                </div>
-
-                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-                    >
-                        Close
-                    </button>
-                </div>
-            </div>
-        </div>
+                )}
+            </DetailSection>
+        </DetailModal>
     )
 }
 

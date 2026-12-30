@@ -11,6 +11,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  MapPin,
 } from 'lucide-react'
 
 import {
@@ -21,6 +22,11 @@ import {
 import type { Company } from '../../types/company'
 import CompanyForm from './CompanyForm'
 import CompanyView from './CompanyView'
+import { getAssetUrl } from '../../api/client'
+import Avatar from '../../components/ui/Avatar'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
+import { formatDateTime, timeAgo } from '../../lib/format'
 
 const PAGE_SIZE = 10
 
@@ -165,85 +171,99 @@ function Companies() {
             Loading companies...
           </div>
         ) : companies.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-slate-500">
-            <Building2 className="h-8 w-8 text-slate-300" />
-            {debouncedSearch
-              ? `No companies match "${debouncedSearch}".`
-              : 'No companies found.'}
-          </div>
+          <EmptyState
+            icon={Building2}
+            title={
+              debouncedSearch
+                ? `No companies match "${debouncedSearch}"`
+                : 'No companies found'
+            }
+            hint={
+              debouncedSearch
+                ? 'Try a different company name.'
+                : 'Add a company to start assigning users, leads and deals to it.'
+            }
+          />
         ) : (
-          <table className="w-full">
+          <div className="overflow-x-auto">
 
-            <thead className="border-b border-slate-200 bg-slate-50">
+          <table className="w-full text-left">
+
+            <thead>
 
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-500">
-                  Company
-                </th>
-
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-500">
-                  GST
-                </th>
-
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-500">
-                  State
-                </th>
-
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-500">
-                  Status
-                </th>
-
-                <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                  Actions
-                </th>
+                <th>Company</th>
+                <th>GST</th>
+                <th>State</th>
+                <th>Status</th>
+                <th>Added</th>
+                <th className="text-right">Actions</th>
               </tr>
 
             </thead>
 
-            <tbody className="divide-y divide-slate-200">
+            <tbody>
 
               {companies.map((company) => (
 
-                <tr
-                  key={company.id}
-                  className="transition-colors hover:bg-slate-50"
-                >
+                <tr key={company.id}>
 
-                  <td className="px-6 py-4">
-                    <div className="font-medium text-slate-900">
-                      {company.name}
+                  <td>
+                    <div className="flex items-center gap-3">
+
+                      {company.logo ? (
+                        <img
+                          src={getAssetUrl(company.logo)}
+                          alt={company.name}
+                          className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <Avatar name={company.name} />
+                      )}
+
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {company.name}
+                        </p>
+
+                        <p className="truncate text-xs text-slate-500">
+                          Company #{company.id}
+                        </p>
+                      </div>
+
                     </div>
-
-                    <div className="text-xs text-slate-500">
-                      ID: {company.id}
-                    </div>
                   </td>
 
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {company.gst_number || '-'}
+                  <td className="whitespace-nowrap text-slate-600">
+                    {company.gst_number || <span className="text-slate-400">—</span>}
                   </td>
 
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {company.state || '-'}
+                  <td>
+                    {company.state ? (
+                      <p className="flex items-center gap-2 text-slate-600">
+                        <MapPin size={13} className="shrink-0 text-slate-400" />
+                        {company.state}
+                      </p>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </td>
 
-                  <td className="px-6 py-4">
-
-                    <span
-                      className={
-                        company.is_active
-                          ? 'rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-600'
-                          : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500'
-                      }
-                    >
-                      {company.is_active
-                        ? 'Active'
-                        : 'Inactive'}
-                    </span>
-
+                  <td>
+                    <StatusPill
+                      label={company.is_active ? 'Active' : 'Inactive'}
+                      tone={company.is_active ? 'green' : 'slate'}
+                    />
                   </td>
 
-                  <td className="px-6 py-4">
+                  <td
+                    className="whitespace-nowrap text-slate-600"
+                    title={formatDateTime(company.created_at)}
+                  >
+                    {timeAgo(company.created_at)}
+                  </td>
+
+                  <td>
 
                     <div className="flex justify-end gap-2">
 
@@ -289,6 +309,8 @@ function Companies() {
             </tbody>
 
           </table>
+
+          </div>
         )}
 
       </div>

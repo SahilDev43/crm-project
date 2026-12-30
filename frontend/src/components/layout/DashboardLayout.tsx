@@ -6,7 +6,7 @@ import ChatWidget from "../ChatWidget"
 
 function DashboardLayout() {
     return (
-        <div className="flex h-screen overflow-hidden bg-slate-100">
+        <div className="app-shell flex h-screen overflow-hidden">
 
             <Sidebar />
 
@@ -14,8 +14,10 @@ function DashboardLayout() {
 
                 <Header />
 
-                <main className="min-h-0 flex-1 overflow-y-auto p-6">
-                    <Outlet />
+                <main className="min-h-0 flex-1 overflow-y-auto px-8 py-7">
+                    <div className="app-page mx-auto w-full max-w-[1400px]">
+                        <Outlet />
+                    </div>
                 </main>
 
             </div>

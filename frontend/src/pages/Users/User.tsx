@@ -7,6 +7,9 @@ import {
     Search,
     ChevronLeft,
     ChevronRight,
+    Mail,
+    Phone,
+    Users,
 } from "lucide-react"
 
 import { getUsers } from '../../api/users'
@@ -20,6 +23,10 @@ import type { Company } from '../../types/company'
 import type { Role } from '../../types/role'
 import { getCompanies } from '../../api/companies'
 import { getRoles } from '../../api/roles'
+import Avatar from '../../components/ui/Avatar'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
+import { formatDateTime, timeAgo } from '../../lib/format'
 
 const PAGE_SIZE = 10
 
@@ -156,108 +163,75 @@ function User() {
 
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
 
+                {loading ? (
+                    <div className="p-10 text-center text-sm text-slate-500">
+                        Loading users...
+                    </div>
+                ) : users.length === 0 ? (
+                    <EmptyState
+                        icon={Users}
+                        title={
+                            debouncedSearch
+                                ? `No users match "${debouncedSearch}"`
+                                : 'No users found'
+                        }
+                        hint={
+                            debouncedSearch
+                                ? 'Try a different name or email.'
+                                : 'Add a user to give someone access to the CRM.'
+                        }
+                    />
+                ) : (
                 <div className="overflow-x-auto">
 
                     <table className="w-full text-left">
 
-                        <thead className="border-b border-slate-200 bg-slate-50">
+                        <thead>
 
                             <tr>
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    User
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Email
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Phone
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Company
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Role
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Status
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Actions
-                                </th>
+                                <th>User</th>
+                                <th>Contact</th>
+                                <th>Company</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Added</th>
+                                <th className="text-right">Actions</th>
                             </tr>
 
                         </thead>
 
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody>
 
-                            {loading ? (
-
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-6 py-10 text-center text-sm text-slate-500"
-                                    >
-                                        Loading users...
-                                    </td>
-                                </tr>
-
-                            ) : users.length === 0 ? (
-
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-6 py-10 text-center text-sm text-slate-500"
-                                    >
-                                        {debouncedSearch
-                                            ? `No users match "${debouncedSearch}".`
-                                            : 'No users found.'}
-                                    </td>
-                                </tr>
-
-                            ) : (
-
-                                users.map((user) => {
+                            {users.map((user) => {
                                     const companyName = companies.find((company) => company.id === user.company_id)?.name ?? '-'
                                     const roleName = roles.find((role) => role.id === user.role_id)?.name ?? '-'
+                                    const fullName = `${user.first_name} ${user.last_name}`
 
                                     return (
 
-                                    <tr
-                                        key={user.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={user.id}>
 
-                                        <td className="px-6 py-4">
+                                        <td>
 
                                             <div className="flex items-center gap-3">
 
                                                 {user.profile_image ? (
                                                     <img
                                                         src={getAssetUrl(user.profile_image)}
-                                                        alt={`${user.first_name} ${user.last_name}`}
-                                                        className="h-9 w-9 rounded-full object-cover"
+                                                        alt={fullName}
+                                                        className="h-10 w-10 shrink-0 rounded-xl object-cover"
                                                     />
                                                 ) : (
-                                                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-sm font-semibold text-red-600">
-                                                        {user.first_name
-                                                            .charAt(0)
-                                                            .toUpperCase()}
-                                                    </div>
+                                                    <Avatar name={fullName} />
                                                 )}
 
-                                                <div>
-                                                    <p className="text-sm font-medium text-slate-900">
-                                                        {user.first_name} {user.last_name}
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {fullName}
                                                     </p>
 
-                                                    <p className="text-xs text-slate-500">
-                                                        #{user.id}
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        User #{user.id}
                                                     </p>
                                                 </div>
 
@@ -265,40 +239,53 @@ function User() {
 
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {user.email}
+                                        <td>
+                                            <div className="space-y-1">
+                                                <p className="flex items-center gap-2 text-slate-700">
+                                                    <Mail size={13} className="shrink-0 text-slate-400" />
+                                                    <span className="truncate">{user.email}</span>
+                                                </p>
+
+                                                {user.phone && (
+                                                    <p className="flex items-center gap-2 text-xs text-slate-500">
+                                                        <Phone size={13} className="shrink-0 text-slate-400" />
+                                                        {user.phone}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {user.phone || '—'}
-                                        </td>
-
-                                        <td className="px-6 py-4 text-sm text-slate-600">
+                                        <td className="text-slate-600">
                                             {companyName}
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {roleName}
+                                        <td>
+                                            {roleName === '-' ? (
+                                                <span className="text-slate-400">—</span>
+                                            ) : (
+                                                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                                                    {roleName}
+                                                </span>
+                                            )}
                                         </td>
 
-                                        <td className="px-6 py-4">
-
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${user.is_active
-                                                    ? 'bg-green-50 text-green-700'
-                                                    : 'bg-slate-100 text-slate-500'
-                                                    }`}
-                                            >
-                                                {user.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
-                                            </span>
-
+                                        <td>
+                                            <StatusPill
+                                                label={user.is_active ? 'Active' : 'Inactive'}
+                                                tone={user.is_active ? 'green' : 'slate'}
+                                            />
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td
+                                            className="whitespace-nowrap text-slate-600"
+                                            title={formatDateTime(user.created_at)}
+                                        >
+                                            {timeAgo(user.created_at)}
+                                        </td>
 
-                                            <div className="flex items-center gap-1">
+                                        <td>
+
+                                            <div className="flex justify-end gap-1">
 
                                                 <button
                                                     type="button" onClick={() => setViewUserId(user.id)}
@@ -333,15 +320,14 @@ function User() {
                                     </tr>
 
                                     )
-                                })
-
-                            )}
+                                })}
 
                         </tbody>
 
                     </table>
 
                 </div>
+                )}
 
             </div>
 

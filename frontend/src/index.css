@@ -1,21 +1,33 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans:
+    "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
 
 :root {
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
+  /* Inter's alternates: single-storey a off, open digits, straight-sided l. */
+  font-feature-settings: "cv05", "cv08", "cv11", "ss03";
 
-  color: #111827;
-  background: #f8fafc;
+  color: #0f172a;
+  background: #f6f7f9;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --ui-border: #e4e7ec;
+  --ui-border-strong: #d0d5dd;
+  --ui-surface-muted: #f9fafb;
+  --ui-focus: #2563eb;
+  --ui-focus-ring: rgb(37 99 235 / 0.16);
+  --ui-shadow-card:
+    0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -16px rgb(16 24 40 / 0.12);
+  --ui-shadow-modal:
+    0 24px 48px -12px rgb(16 24 40 / 0.22), 0 0 0 1px rgb(16 24 40 / 0.05);
 }
 
 * {
@@ -31,5 +43,353 @@ body,
 
 body {
   min-height: 100vh;
+  background: #f6f7f9;
+}
+
+::selection {
+  background: rgb(37 99 235 / 0.18);
+}
+
+/*
+ * Shared look for every page.
+ *
+ * Pages style their own tables, popups and fields with Tailwind utilities.
+ * The rules below are deliberately outside any @layer: unlayered CSS wins
+ * over Tailwind's layered utilities, so one definition here restyles every
+ * tab at once and keeps them consistent.
+ */
+
+/* ---------- App frame ---------- */
+
+.app-shell {
+  background:
+    radial-gradient(1200px 400px at 60% -10%, rgb(239 68 68 / 0.05), transparent 60%),
+    #f4f5f8;
+}
+
+/* Pages used to add their own outer padding; the frame owns it now. */
+.app-page > .p-6 {
+  padding: 0;
+}
+
+.app-page h1 {
+  font-size: 1.625rem;
+  line-height: 2rem;
+  letter-spacing: -0.022em;
+  color: #0c111d;
+}
+
+.app-sidebar,
+.app-sidebar * {
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+.app-sidebar button:focus-visible,
+.app-sidebar a:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.6);
+  outline-offset: 1px;
+}
+
+/* ---------- Typography ---------- */
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.017em;
+}
+
+h1 {
+  font-weight: 650;
+}
+
+/* ---------- Cards ---------- */
+
+main .rounded-xl.border.bg-white,
+main .rounded-2xl.border.bg-white {
+  border-color: var(--ui-border);
+  border-radius: 0.875rem;
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* ---------- Status pills ---------- */
+
+span.inline-flex.rounded-full,
+span.rounded-full.text-xs {
+  box-shadow: inset 0 0 0 1px rgb(16 24 40 / 0.07);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+thead {
+  background: var(--ui-surface-muted);
+}
+
+thead th {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--ui-border);
+  color: #475467;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid #f0f2f5;
+  color: #344054;
+  vertical-align: middle;
+}
+
+/* The row lines are drawn on the cells above, not by divide-y. */
+tbody > tr {
+  border-width: 0;
+  transition: background-color 120ms ease;
+}
+
+tbody > tr:first-child > td {
+  border-top-width: 0;
+}
+
+tbody > tr:hover > td {
   background: #f8fafc;
+}
+
+/* A red marker slides in at the start of the hovered row. */
+tbody > tr > td:first-child {
+  box-shadow: inset 0 0 0 0 transparent;
+  transition: box-shadow 120ms ease;
+}
+
+tbody > tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 0 #ef4444;
+}
+
+/* The main text of a row reads darker than the supporting columns. */
+tbody > tr > td:first-child {
+  color: #101828;
+}
+
+/* Row action buttons stay quiet until the row is hovered. */
+tbody td button.p-2 {
+  border-radius: 0.5rem;
+  opacity: 0.75;
+}
+
+tbody tr:hover td button.p-2,
+tbody td button.p-2:focus-visible {
+  opacity: 1;
+}
+
+/* ---------- Form fields ---------- */
+
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]),
+select,
+textarea {
+  border-color: var(--ui-border-strong);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  color: #101828;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #98a2b3;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--ui-focus);
+  box-shadow: 0 0 0 3px var(--ui-focus-ring);
+  outline: none;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: var(--ui-surface-muted);
+  color: #667085;
+  cursor: not-allowed;
+}
+
+/* Replace the browser's dated dropdown arrow with a chevron. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #dc2626;
+}
+
+label {
+  color: #344054;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease,
+    transform 80ms ease;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:not(:disabled):active {
+  transform: translateY(0.5px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* Filled buttons get a little depth; outlined ones a hairline shadow. */
+button.bg-red-600,
+button.bg-blue-600,
+button.bg-indigo-600,
+button.bg-emerald-600,
+button.bg-slate-900 {
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+button.border.border-slate-300 {
+  border-color: var(--ui-border-strong);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+
+/* ---------- Popups ---------- */
+
+.fixed.inset-0[class*="bg-black/"] {
+  background-color: rgb(15 23 42 / 0.5);
+  backdrop-filter: blur(2px);
+  animation: ui-overlay-in 140ms ease-out;
+}
+
+.fixed.inset-0[class*="bg-black/"] > .bg-white {
+  border-radius: 1.25rem;
+  box-shadow: var(--ui-shadow-modal);
+  animation: ui-modal-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Centered popups never grow past the screen; the popup itself scrolls. */
+.fixed.inset-0.items-center[class*="bg-black/"] > .bg-white:not([class*="max-h-"]) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Header and footer bars of a popup. */
+.fixed.inset-0[class*="bg-black/"] .border-b.justify-between {
+  border-color: var(--ui-border);
+  padding-top: 1.125rem;
+  padding-bottom: 1.125rem;
+}
+
+.fixed.inset-0[class*="bg-black/"] .border-b.justify-between {
+  background: linear-gradient(180deg, #f8fafc, #fff);
+  border-top-left-radius: 1.25rem;
+  border-top-right-radius: 1.25rem;
+}
+
+.fixed.inset-0[class*="bg-black/"] .border-b.justify-between h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.5rem;
+  letter-spacing: -0.015em;
+}
+
+/* Small uppercase field labels inside detail popups. */
+.fixed.inset-0[class*="bg-black/"] p.text-xs.uppercase {
+  color: #667085;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.fixed.inset-0[class*="bg-black/"] .border-t.justify-end {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-muted);
+  border-bottom-left-radius: 1.25rem;
+  border-bottom-right-radius: 1.25rem;
+}
+
+/* Outlined buttons stay white against the tinted footer. */
+.fixed.inset-0[class*="bg-black/"] .border-t.justify-end button.border {
+  background-color: #fff;
+}
+
+.fixed.inset-0[class*="bg-black/"] .border-t.justify-end button.border:hover:not(:disabled) {
+  background-color: #f9fafb;
+}
+
+/* The close (X) button in a popup header. */
+.fixed.inset-0[class*="bg-black/"] .border-b.justify-between > button {
+  border-radius: 9999px;
+  color: #98a2b3;
+}
+
+.fixed.inset-0[class*="bg-black/"] .border-b.justify-between > button:hover {
+  background: #f2f4f7;
+  color: #344054;
+}
+
+@keyframes ui-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fixed.inset-0[class*="bg-black/"],
+  .fixed.inset-0[class*="bg-black/"] > .bg-white {
+    animation: none;
+  }
+
+  button {
+    transition: none;
+  }
+}
+
+/* ---------- Scrollbars ---------- */
+
+* {
+  scrollbar-color: #cfd4dc transparent;
+  scrollbar-width: thin;
 }

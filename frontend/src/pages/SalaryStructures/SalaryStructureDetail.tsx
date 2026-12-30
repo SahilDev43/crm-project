@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+    ArrowLeft,
+    CalendarDays,
+    Clock,
+    FileText,
+    Hash,
+    Layers,
+    Loader2,
+    Pencil,
+    Plus,
+    Puzzle,
+    Trash2,
+} from 'lucide-react'
 
 import { getSalaryComponents } from '../../api/salaryComponents'
 import {
@@ -13,7 +25,6 @@ import {
     CALCULATION_TYPE,
     calculationBaseLabel,
     calculationTypeLabel,
-    componentTypeBadge,
     componentTypeLabel,
     formatCurrency,
     formatDate,
@@ -23,6 +34,18 @@ import type {
     SalaryStructure,
     SalaryStructureComponent,
 } from '../../types/salaryStructure'
+import {
+    DetailChip,
+    DetailIcon,
+    DetailSection,
+    DetailText,
+    DetailTile,
+} from '../../components/ui/DetailModal'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
+import { formatDateTime } from '../../lib/format'
+import { activeTone, componentTypeTone } from '../Payroll/payrollDisplay'
+import ComponentTypeIcon from '../SalaryComponents/ComponentTypeIcon'
 import SalaryStructureEdit from './SalaryStructureEdit'
 import StructureComponentForm from './StructureComponentForm'
 import StructureComponentDelete from './StructureComponentDelete'
@@ -158,51 +181,89 @@ function SalaryStructureDetail() {
                 Back to Salary Structures
             </button>
 
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="flex flex-wrap items-start justify-between gap-4 bg-gradient-to-b from-slate-50 to-white px-6 py-6">
 
-                <div>
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold text-slate-900">
-                            {structure.name}
-                        </h1>
+                    <div className="flex min-w-0 items-start gap-4">
+                        <DetailIcon icon={Layers} />
 
-                        <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                                structure.is_active
-                                    ? 'bg-emerald-100 text-emerald-700'
-                                    : 'bg-slate-100 text-slate-600'
-                            }`}
-                        >
-                            {structure.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <div className="min-w-0">
+                            <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">
+                                {structure.name}
+                            </h1>
+
+                            <p
+                                className="mt-0.5 text-sm text-slate-500"
+                                title={formatDateTime(structure.updated_at)}
+                            >
+                                Salary structure · Updated{' '}
+                                {formatDate(structure.updated_at)}
+                            </p>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <StatusPill
+                                    label={
+                                        structure.is_active
+                                            ? 'Active'
+                                            : 'Inactive'
+                                    }
+                                    tone={activeTone(structure.is_active)}
+                                />
+                                <DetailChip icon={Hash}>
+                                    {structure.code}
+                                </DetailChip>
+                            </div>
+                        </div>
                     </div>
 
-                    <p className="mt-1 text-sm text-slate-500">
-                        <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
-                            {structure.code}
-                        </span>
-                        <span className="ml-3">
-                            Updated {formatDate(structure.updated_at)}
-                        </span>
-                    </p>
-
-                    {structure.description && (
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
-                            {structure.description}
-                        </p>
+                    {canUpdate && (
+                        <button
+                            type="button"
+                            onClick={() => setShowEdit(true)}
+                            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                            <Pencil size={16} />
+                            Edit Structure
+                        </button>
                     )}
-                </div>
 
-                {canUpdate && (
-                    <button
-                        type="button"
-                        onClick={() => setShowEdit(true)}
-                        className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                        <Pencil size={16} />
-                        Edit Structure
-                    </button>
+                </div>
+            </div>
+
+            <div className="mt-6 space-y-6">
+
+                {structure.description && (
+                    <DetailSection title="Description">
+                        <DetailText icon={FileText}>
+                            {structure.description}
+                        </DetailText>
+                    </DetailSection>
                 )}
+
+                <DetailSection title="Details">
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        <DetailTile
+                            icon={Hash}
+                            label="Code"
+                            value={structure.code}
+                        />
+                        <DetailTile
+                            icon={Puzzle}
+                            label="Components"
+                            value={components.length}
+                        />
+                        <DetailTile
+                            icon={CalendarDays}
+                            label="Created"
+                            value={formatDate(structure.created_at)}
+                        />
+                        <DetailTile
+                            icon={Clock}
+                            label="Last updated"
+                            value={formatDate(structure.updated_at)}
+                        />
+                    </div>
+                </DetailSection>
 
             </div>
 
@@ -235,41 +296,29 @@ function SalaryStructureDetail() {
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
 
                 {components.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        No components in this structure yet.
-                    </div>
+                    <EmptyState
+                        icon={Puzzle}
+                        title="No components in this structure yet"
+                        hint="Add a component to define how pay is calculated for this structure."
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Component
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Type
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Calculation Type
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Calculation Base
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Value
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Active
-                                    </th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Component</th>
+                                    <th>Type</th>
+                                    <th>Calculation Type</th>
+                                    <th>Calculation Base</th>
+                                    <th className="text-right">Value</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {components.map((entry) => {
                                     const component = resolveComponent(
@@ -289,46 +338,55 @@ function SalaryStructureDetail() {
                                         CALCULATION_TYPE.PERCENTAGE
 
                                     return (
-                                        <tr
-                                            key={entry.id}
-                                            className="hover:bg-slate-50"
-                                        >
+                                        <tr key={entry.id}>
 
-                                            <td className="px-6 py-4">
-                                                <div className="font-medium text-slate-900">
-                                                    {component?.name ??
-                                                        `Component #${entry.salary_component_id}`}
-                                                </div>
-                                                {component && (
-                                                    <div className="mt-1 text-xs text-slate-400">
-                                                        {component.code}
+                                            <td>
+                                                <div className="flex items-center gap-3">
+                                                    <ComponentTypeIcon
+                                                        type={
+                                                            component?.component_type
+                                                        }
+                                                    />
+
+                                                    <div className="min-w-0">
+                                                        <p className="truncate font-semibold text-slate-900">
+                                                            {component?.name ??
+                                                                `Component #${entry.salary_component_id}`}
+                                                        </p>
+
+                                                        {component && (
+                                                            <p className="truncate text-xs text-slate-500">
+                                                                {component.code}
+                                                            </p>
+                                                        )}
                                                     </div>
-                                                )}
+                                                </div>
                                             </td>
 
-                                            <td className="px-6 py-4">
+                                            <td>
                                                 {component ? (
-                                                    <span
-                                                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${componentTypeBadge(
-                                                            component.component_type,
-                                                        )}`}
-                                                    >
-                                                        {componentTypeLabel(
+                                                    <StatusPill
+                                                        label={componentTypeLabel(
                                                             component.component_type,
                                                         )}
-                                                    </span>
+                                                        tone={componentTypeTone(
+                                                            component.component_type,
+                                                        )}
+                                                    />
                                                 ) : (
-                                                    '—'
+                                                    <span className="text-slate-400">
+                                                        —
+                                                    </span>
                                                 )}
                                             </td>
 
-                                            <td className="px-6 py-4 text-sm text-slate-600">
+                                            <td>
                                                 {calculationTypeLabel(
                                                     entry.calculation_type,
                                                 )}
                                             </td>
 
-                                            <td className="px-6 py-4 text-sm text-slate-600">
+                                            <td>
                                                 {calculationBaseLabel(
                                                     entry.calculation_base,
                                                 )}
@@ -340,29 +398,30 @@ function SalaryStructureDetail() {
                                                 )}
                                             </td>
 
-                                            <td className="px-6 py-4 text-sm font-medium text-slate-800">
-                                                {isPercentage
-                                                    ? `${entry.value}%`
-                                                    : formatCurrency(
-                                                          entry.value,
-                                                      )}
-                                            </td>
-
-                                            <td className="px-6 py-4">
-                                                <span
-                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                                                        entry.is_active
-                                                            ? 'bg-emerald-100 text-emerald-700'
-                                                            : 'bg-slate-100 text-slate-600'
-                                                    }`}
-                                                >
-                                                    {entry.is_active
-                                                        ? 'Active'
-                                                        : 'Inactive'}
+                                            <td className="whitespace-nowrap text-right tabular-nums">
+                                                <span className="font-semibold text-slate-900">
+                                                    {isPercentage
+                                                        ? `${entry.value}%`
+                                                        : formatCurrency(
+                                                              entry.value,
+                                                          )}
                                                 </span>
                                             </td>
 
-                                            <td className="px-6 py-4">
+                                            <td>
+                                                <StatusPill
+                                                    label={
+                                                        entry.is_active
+                                                            ? 'Active'
+                                                            : 'Inactive'
+                                                    }
+                                                    tone={activeTone(
+                                                        entry.is_active,
+                                                    )}
+                                                />
+                                            </td>
+
+                                            <td>
                                                 <div className="flex justify-end">
                                                     {canUpdate ? (
                                                         <button

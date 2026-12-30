@@ -7,11 +7,14 @@ import {
     Search,
     ChevronLeft,
     ChevronRight,
+    KeyRound,
 } from 'lucide-react'
 
 import { getPermissions, deletePermission } from '../../api/permissions'
 
 import type { Permission } from '../../types/permission'
+import EmptyState from '../../components/ui/EmptyState'
+import { formatDateTime, timeAgo } from '../../lib/format'
 import PermissionForm from './PermissionForm'
 import PermissionView from './PermissionView'
 import PermissionEdit from './PermissionEdit'
@@ -161,59 +164,70 @@ function Permissions() {
                         Loading permissions...
                     </div>
                 ) : permissions.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        {debouncedSearch
-                            ? `No permissions match "${debouncedSearch}".`
-                            : 'No permissions found.'}
-                    </div>
+                    <EmptyState
+                        icon={KeyRound}
+                        title={
+                            debouncedSearch
+                                ? `No permissions match "${debouncedSearch}"`
+                                : 'No permissions found'
+                        }
+                        hint={
+                            debouncedSearch
+                                ? 'Try a different search term.'
+                                : 'Add a permission to control what each role can do.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
 
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Permission
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Description
-                                    </th>
-
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Permission</th>
+                                    <th>Description</th>
+                                    <th>Created</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
 
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {permissions.map((permission) => (
-                                    <tr
-                                        key={permission.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={permission.id}>
 
-                                        <td className="px-6 py-4">
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                                                    <KeyRound size={17} />
+                                                </span>
 
-                                            <div className="font-medium text-slate-900">
-                                                {permission.name}
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {permission.name}
+                                                    </p>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        Permission #{permission.id}
+                                                    </p>
+                                                </div>
                                             </div>
-
-                                            <div className="mt-1 text-xs text-slate-400">
-                                                Permission #{permission.id}
-                                            </div>
-
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {permission.description || '—'}
+                                        <td className="text-slate-600">
+                                            {permission.description || <span className="text-slate-400">—</span>}
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td
+                                            className="whitespace-nowrap text-slate-600"
+                                            title={formatDateTime(permission.created_at)}
+                                        >
+                                            {timeAgo(permission.created_at)}
+                                        </td>
+
+                                        <td>
 
                                             <div className="flex justify-end gap-1">
 

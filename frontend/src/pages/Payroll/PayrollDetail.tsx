@@ -3,9 +3,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import {
     ArrowLeft,
     BadgeCheck,
+    CalendarDays,
     Loader2,
+    Mail,
     MessageSquare,
     Printer,
+    Receipt,
+    User,
 } from 'lucide-react'
 
 import { getCompany } from '../../api/companies'
@@ -17,18 +21,26 @@ import {
     COMPONENT_TYPE,
     PAYROLL_STATUS,
     calculationTypeLabel,
-    componentTypeBadge,
     componentTypeLabel,
     employeeName,
     formatCurrency,
     formatDate,
     monthName,
-    payrollStatusBadge,
     payrollStatusLabel,
 } from '../../lib/payroll'
 import type { PayrollDetail as PayrollDetailData, PayrollItem } from '../../types/payroll'
+import Avatar from '../../components/ui/Avatar'
+import {
+    DetailChip,
+    DetailSection,
+    DetailTile,
+} from '../../components/ui/DetailModal'
+import EmptyState from '../../components/ui/EmptyState'
+import StatusPill from '../../components/ui/StatusPill'
+import ComponentTypeIcon from '../SalaryComponents/ComponentTypeIcon'
 import PayrollPayModal from './PayrollPayModal'
 import PayrollRemarksEdit from './PayrollRemarksEdit'
+import { componentTypeTone, payrollStatusTone } from './payrollDisplay'
 
 const PRINT_STYLES = `
 @media print {
@@ -48,16 +60,28 @@ function SummaryTile({
     emphasis?: boolean
 }) {
     return (
-        <div className="rounded-lg border border-slate-200 px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+        <div
+            className={
+                emphasis
+                    ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-4'
+                    : 'rounded-xl border border-slate-200 bg-white p-4'
+            }
+        >
+            <p
+                className={
+                    emphasis
+                        ? 'text-[11px] font-medium text-emerald-700'
+                        : 'text-[11px] font-medium text-slate-500'
+                }
+            >
                 {label}
             </p>
             <p
-                className={`mt-1 font-semibold ${
+                className={
                     emphasis
-                        ? 'text-lg text-slate-900'
-                        : 'text-sm text-slate-800'
-                }`}
+                        ? 'mt-1 text-lg font-semibold tabular-nums tracking-tight text-emerald-900'
+                        : 'mt-1 text-lg font-semibold tabular-nums tracking-tight text-slate-900'
+                }
             >
                 {value}
             </p>
@@ -175,6 +199,16 @@ function PayrollDetail() {
     const isPaid = payroll.status === PAYROLL_STATUS.PAID
     const period = `${monthName(payroll.payroll_month)} ${payroll.payroll_year}`
 
+    // employeeLabel is "Name (email)"; show the two parts separately.
+    const emailStart = employeeLabel.lastIndexOf(' (')
+    const hasEmail = emailStart > 0 && employeeLabel.endsWith(')')
+    const employeeDisplayName = hasEmail
+        ? employeeLabel.slice(0, emailStart)
+        : employeeLabel
+    const employeeEmail = hasEmail
+        ? employeeLabel.slice(emailStart + 2, -1)
+        : ''
+
     return (
         <div className="p-6">
 
@@ -224,282 +258,311 @@ function PayrollDetail() {
                 </div>
             </div>
 
+            {/* Payslip header */}
             <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="flex items-start gap-4 bg-gradient-to-b from-slate-50 to-white px-6 py-6">
+                    <Avatar name={employeeDisplayName} size="lg" />
 
-                {/* Payslip header */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
-                    <div>
-                        <p className="text-lg font-bold text-slate-900">
-                            {companyName || 'Payslip'}
-                        </p>
+                    <div className="min-w-0">
+                        <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">
+                            {employeeDisplayName}
+                        </h1>
+
                         <p className="mt-0.5 text-sm text-slate-500">
+                            {companyName ? `${companyName} · ` : ''}
                             Payslip for {period}
                         </p>
-                    </div>
 
-                    <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${payrollStatusBadge(
-                            payroll.status,
-                        )}`}
-                    >
-                        {payrollStatusLabel(payroll.status)}
-                    </span>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <StatusPill
+                                label={payrollStatusLabel(payroll.status)}
+                                tone={payrollStatusTone(payroll.status)}
+                            />
+                            <DetailChip>Payroll #{payroll.id}</DetailChip>
+                        </div>
+                    </div>
                 </div>
+            </div>
+
+            <div className="mt-6 space-y-6">
 
                 {/* Payroll information */}
-                <div className="grid grid-cols-2 gap-x-6 gap-y-4 px-6 py-5 sm:grid-cols-3 lg:grid-cols-4">
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            Employee
-                        </p>
-                        <p className="mt-1 text-sm text-slate-800">
-                            {employeeLabel}
-                        </p>
+                <DetailSection title="Payroll information">
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        <DetailTile
+                            icon={User}
+                            label="Employee"
+                            value={employeeDisplayName}
+                        />
+                        <DetailTile
+                            icon={Mail}
+                            label="Email"
+                            value={employeeEmail}
+                        />
+                        <DetailTile
+                            icon={CalendarDays}
+                            label="Pay period"
+                            value={period}
+                        />
+                        <DetailTile
+                            icon={BadgeCheck}
+                            label="Paid date"
+                            value={
+                                payroll.paid_at
+                                    ? formatDate(payroll.paid_at)
+                                    : ''
+                            }
+                            keepEmpty
+                        />
+                        <div className="sm:col-span-2 lg:col-span-4">
+                            <DetailTile
+                                icon={MessageSquare}
+                                label="Remarks"
+                                value={payroll.remarks}
+                                keepEmpty
+                            />
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            Month
-                        </p>
-                        <p className="mt-1 text-sm text-slate-800">
-                            {monthName(payroll.payroll_month)}
-                        </p>
-                    </div>
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            Year
-                        </p>
-                        <p className="mt-1 text-sm text-slate-800">
-                            {payroll.payroll_year}
-                        </p>
-                    </div>
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            Paid Date
-                        </p>
-                        <p className="mt-1 text-sm text-slate-800">
-                            {payroll.paid_at
-                                ? formatDate(payroll.paid_at)
-                                : '—'}
-                        </p>
-                    </div>
-                    <div className="col-span-2 sm:col-span-3 lg:col-span-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            Remarks
-                        </p>
-                        <p className="mt-1 text-sm text-slate-700">
-                            {payroll.remarks || '—'}
-                        </p>
-                    </div>
-                </div>
+                </DetailSection>
 
                 {/* Salary summary */}
-                <div className="grid grid-cols-2 gap-3 border-t border-slate-200 px-6 py-5 sm:grid-cols-4">
-                    <SummaryTile
-                        label="Basic Salary"
-                        value={formatCurrency(payroll.basic_salary)}
-                    />
-                    <SummaryTile
-                        label="Gross Salary"
-                        value={formatCurrency(payroll.gross_salary)}
-                    />
-                    <SummaryTile
-                        label="Total Deductions"
-                        value={formatCurrency(payroll.total_deductions)}
-                    />
-                    <SummaryTile
-                        label="Net Salary"
-                        value={formatCurrency(payroll.net_salary)}
-                        emphasis
-                    />
-                </div>
+                <DetailSection title="Salary summary">
+                    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                        <SummaryTile
+                            label="Basic Salary"
+                            value={formatCurrency(payroll.basic_salary)}
+                        />
+                        <SummaryTile
+                            label="Gross Salary"
+                            value={formatCurrency(payroll.gross_salary)}
+                        />
+                        <SummaryTile
+                            label="Total Deductions"
+                            value={formatCurrency(payroll.total_deductions)}
+                        />
+                        <SummaryTile
+                            label="Net Salary"
+                            value={formatCurrency(payroll.net_salary)}
+                            emphasis
+                        />
+                    </div>
+                </DetailSection>
 
                 {/* Earnings / Deductions split */}
-                <div className="grid gap-6 border-t border-slate-200 px-6 py-5 lg:grid-cols-2">
-                    <div>
-                        <h3 className="text-sm font-semibold text-slate-900">
-                            Earnings
-                        </h3>
+                <DetailSection title="Earnings and deductions">
+                    <div className="grid items-start gap-4 lg:grid-cols-2">
 
-                        <table className="mt-2 w-full text-left text-sm">
-                            <tbody className="divide-y divide-slate-100">
-                                <tr>
-                                    <td className="py-2 text-slate-600">
-                                        Basic Salary
-                                    </td>
-                                    <td className="py-2 text-right font-medium text-slate-800">
-                                        {formatCurrency(payroll.basic_salary)}
-                                    </td>
-                                </tr>
+                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr>
+                                        <th>Earnings</th>
+                                        <th className="text-right">Amount</th>
+                                    </tr>
+                                </thead>
 
-                                {earnings.map((item) => (
-                                    <tr key={item.id}>
-                                        <td className="py-2 text-slate-600">
-                                            {item.component_name}
-                                            <span className="ml-1 text-xs text-slate-400">
-                                                ({item.component_code})
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <span className="font-medium text-slate-900">
+                                                Basic Salary
                                             </span>
                                         </td>
-                                        <td className="py-2 text-right font-medium text-slate-800">
-                                            {formatCurrency(
-                                                item.calculated_amount,
-                                            )}
+                                        <td className="whitespace-nowrap text-right tabular-nums">
+                                            {formatCurrency(payroll.basic_salary)}
                                         </td>
                                     </tr>
-                                ))}
 
-                                <tr className="border-t-2 border-slate-200">
-                                    <td className="py-2 font-semibold text-slate-700">
-                                        Gross Salary
-                                    </td>
-                                    <td className="py-2 text-right font-semibold text-slate-900">
-                                        {formatCurrency(payroll.gross_salary)}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div>
-                        <h3 className="text-sm font-semibold text-slate-900">
-                            Deductions
-                        </h3>
-
-                        <table className="mt-2 w-full text-left text-sm">
-                            <tbody className="divide-y divide-slate-100">
-                                {deductions.length === 0 ? (
-                                    <tr>
-                                        <td className="py-2 text-slate-400">
-                                            No deductions
-                                        </td>
-                                        <td />
-                                    </tr>
-                                ) : (
-                                    deductions.map((item) => (
+                                    {earnings.map((item) => (
                                         <tr key={item.id}>
-                                            <td className="py-2 text-slate-600">
-                                                {item.component_name}
-                                                <span className="ml-1 text-xs text-slate-400">
-                                                    ({item.component_code})
+                                            <td>
+                                                <span className="font-medium text-slate-900">
+                                                    {item.component_name}
+                                                </span>
+                                                <span className="ml-2 text-xs text-slate-500">
+                                                    {item.component_code}
                                                 </span>
                                             </td>
-                                            <td className="py-2 text-right font-medium text-slate-800">
+                                            <td className="whitespace-nowrap text-right tabular-nums">
                                                 {formatCurrency(
                                                     item.calculated_amount,
                                                 )}
                                             </td>
                                         </tr>
-                                    ))
-                                )}
+                                    ))}
+                                </tbody>
 
-                                <tr className="border-t-2 border-slate-200">
-                                    <td className="py-2 font-semibold text-slate-700">
-                                        Total Deductions
-                                    </td>
-                                    <td className="py-2 text-right font-semibold text-slate-900">
-                                        {formatCurrency(
-                                            payroll.total_deductions,
-                                        )}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                                <tfoot>
+                                    <tr>
+                                        <td className="border-t border-slate-200 bg-slate-50 px-5 py-3 font-semibold text-slate-900">
+                                            Gross Salary
+                                        </td>
+                                        <td className="whitespace-nowrap border-t border-slate-200 bg-slate-50 px-5 py-3 text-right font-semibold tabular-nums text-slate-900">
+                                            {formatCurrency(payroll.gross_salary)}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
 
-                {/* Net salary line */}
-                <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
-                    <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                        Net Salary
-                    </span>
-                    <span className="text-xl font-bold text-slate-900">
-                        {formatCurrency(payroll.net_salary)}
-                    </span>
-                </div>
-            </div>
+                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr>
+                                        <th>Deductions</th>
+                                        <th className="text-right">Amount</th>
+                                    </tr>
+                                </thead>
 
-            {/* Full component breakdown */}
-            <h2 className="mt-8 text-lg font-semibold text-slate-900">
-                Salary Components
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-                Backend-calculated snapshot for this payroll run.
-            </p>
+                                <tbody>
+                                    {deductions.length === 0 ? (
+                                        <tr>
+                                            <td>
+                                                <span className="text-slate-400">
+                                                    No deductions
+                                                </span>
+                                            </td>
+                                            <td />
+                                        </tr>
+                                    ) : (
+                                        deductions.map((item) => (
+                                            <tr key={item.id}>
+                                                <td>
+                                                    <span className="font-medium text-slate-900">
+                                                        {item.component_name}
+                                                    </span>
+                                                    <span className="ml-2 text-xs text-slate-500">
+                                                        {item.component_code}
+                                                    </span>
+                                                </td>
+                                                <td className="whitespace-nowrap text-right tabular-nums">
+                                                    {formatCurrency(
+                                                        item.calculated_amount,
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                {items.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        This payroll has no component items.
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead className="border-b border-slate-200 bg-slate-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Component
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Code
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Type
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Calculation Type
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Calculation Value
-                                    </th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Calculated Amount
-                                    </th>
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-slate-100">
-                                {items.map((item) => (
-                                    <tr
-                                        key={item.id}
-                                        className="hover:bg-slate-50"
-                                    >
-                                        <td className="px-6 py-4 text-sm font-medium text-slate-900">
-                                            {item.component_name}
+                                <tfoot>
+                                    <tr>
+                                        <td className="border-t border-slate-200 bg-slate-50 px-5 py-3 font-semibold text-slate-900">
+                                            Total Deductions
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">
-                                                {item.component_code}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${componentTypeBadge(
-                                                    item.component_type,
-                                                )}`}
-                                            >
-                                                {componentTypeLabel(
-                                                    item.component_type,
-                                                )}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {calculationTypeLabel(
-                                                item.calculation_type,
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {item.calculation_value}
-                                        </td>
-                                        <td className="px-6 py-4 text-right text-sm font-medium text-slate-800">
+                                        <td className="whitespace-nowrap border-t border-slate-200 bg-slate-50 px-5 py-3 text-right font-semibold tabular-nums text-slate-900">
                                             {formatCurrency(
-                                                item.calculated_amount,
+                                                payroll.total_deductions,
                                             )}
                                         </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </tfoot>
+                            </table>
+                        </div>
+
                     </div>
-                )}
+
+                    {/* Net salary line */}
+                    <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                            Net Salary
+                        </span>
+                        <span className="text-xl font-semibold tabular-nums tracking-tight text-emerald-900">
+                            {formatCurrency(payroll.net_salary)}
+                        </span>
+                    </div>
+                </DetailSection>
+
+                {/* Full component breakdown */}
+                <DetailSection title="Salary components">
+                    <p className="-mt-1 mb-3 text-sm text-slate-500">
+                        Backend-calculated snapshot for this payroll run.
+                    </p>
+
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        {items.length === 0 ? (
+                            <EmptyState
+                                icon={Receipt}
+                                title="This payroll has no component items"
+                                hint="Only the basic salary was used for this payroll run."
+                            />
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left">
+                                    <thead>
+                                        <tr>
+                                            <th>Component</th>
+                                            <th>Type</th>
+                                            <th>Calculation Type</th>
+                                            <th className="text-right">
+                                                Calculation Value
+                                            </th>
+                                            <th className="text-right">
+                                                Calculated Amount
+                                            </th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {items.map((item) => (
+                                            <tr key={item.id}>
+                                                <td>
+                                                    <div className="flex items-center gap-3">
+                                                        <ComponentTypeIcon
+                                                            type={
+                                                                item.component_type
+                                                            }
+                                                        />
+
+                                                        <div className="min-w-0">
+                                                            <p className="truncate font-semibold text-slate-900">
+                                                                {
+                                                                    item.component_name
+                                                                }
+                                                            </p>
+
+                                                            <p className="truncate text-xs text-slate-500">
+                                                                {
+                                                                    item.component_code
+                                                                }
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <StatusPill
+                                                        label={componentTypeLabel(
+                                                            item.component_type,
+                                                        )}
+                                                        tone={componentTypeTone(
+                                                            item.component_type,
+                                                        )}
+                                                    />
+                                                </td>
+                                                <td>
+                                                    {calculationTypeLabel(
+                                                        item.calculation_type,
+                                                    )}
+                                                </td>
+                                                <td className="whitespace-nowrap text-right tabular-nums">
+                                                    {item.calculation_value}
+                                                </td>
+                                                <td className="whitespace-nowrap text-right tabular-nums">
+                                                    <span className="font-semibold text-slate-900">
+                                                        {formatCurrency(
+                                                            item.calculated_amount,
+                                                        )}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                </DetailSection>
+
             </div>
 
             {showPay && (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Eye, Pencil, Trash2, ShieldCheck } from 'lucide-react'
+import { Plus, Eye, Pencil, Trash2, ShieldCheck, UserCog } from 'lucide-react'
 
 import {
     getRoles,
@@ -7,6 +7,8 @@ import {
 } from '../../api/roles'
 
 import type { Role } from '../../types/role'
+import Avatar from '../../components/ui/Avatar'
+import EmptyState from '../../components/ui/EmptyState'
 import RoleForm from './RoleForm'
 import RoleView from './RoleView'
 import RoleEdit from './RoleEdit'
@@ -116,57 +118,52 @@ function Roles() {
                         Loading roles...
                     </div>
                 ) : roles.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        No roles found.
-                    </div>
+                    <EmptyState
+                        icon={UserCog}
+                        title="No roles found"
+                        hint="Add a role to group permissions and assign them to users."
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
 
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Role
-                                    </th>
-
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Description
-                                    </th>
-
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Role</th>
+                                    <th>Description</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
 
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {roles.map((role) => (
-                                    <tr
-                                        key={role.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={role.id}>
 
-                                        <td className="px-6 py-4">
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <Avatar name={role.name} />
 
-                                            <div className="font-medium text-slate-900">
-                                                {role.name}
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {role.name}
+                                                    </p>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        Role #{role.id}
+                                                    </p>
+                                                </div>
                                             </div>
-
-                                            <div className="mt-1 text-xs text-slate-400">
-                                                Role #{role.id}
-                                            </div>
-
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            {role.description || '—'}
+                                        <td className="text-slate-600">
+                                            {role.description || <span className="text-slate-400">—</span>}
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td>
 
                                             <div className="flex justify-end gap-1">
 

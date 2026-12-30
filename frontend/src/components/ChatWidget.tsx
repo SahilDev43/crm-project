@@ -116,7 +116,7 @@ function ChatWidget() {
             {open && (
                 <div className="mb-3 flex h-[32rem] w-[22rem] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
 
-                    <div className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
+                    <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
                         <div className="flex items-center gap-2">
                             <Bot className="h-5 w-5" />
                             <span className="text-sm font-semibold">
@@ -151,7 +151,7 @@ function ChatWidget() {
                                     className={[
                                         'max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm',
                                         message.role === 'user'
-                                            ? 'rounded-br-sm bg-indigo-600 text-white'
+                                            ? 'rounded-br-sm bg-slate-900 text-white'
                                             : message.error
                                               ? 'rounded-bl-sm bg-rose-50 text-rose-700'
                                               : 'rounded-bl-sm bg-white text-slate-700 shadow-sm',
@@ -192,7 +192,7 @@ function ChatWidget() {
                             type="button"
                             onClick={() => void send()}
                             disabled={!input.trim() || sending}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
                             aria-label="Send message"
                         >
                             <Send className="h-4 w-4" />
@@ -204,7 +204,7 @@ function ChatWidget() {
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}
-                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transition hover:bg-indigo-700 hover:shadow-xl"
+                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-800 hover:shadow-xl"
                 aria-label={
                     open
                         ? 'Close chat'

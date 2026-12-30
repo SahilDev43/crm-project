@@ -8,6 +8,7 @@ import {
     Loader2,
     MessageSquare,
     Play,
+    Wallet,
 } from 'lucide-react'
 
 import { getPayrolls } from '../../api/payrolls'
@@ -22,14 +23,18 @@ import {
     formatCurrency,
     formatDate,
     monthName,
-    payrollStatusBadge,
     payrollStatusLabel,
 } from '../../lib/payroll'
 import type { Payroll as PayrollRecord } from '../../types/payroll'
 import type { User } from '../../types/user'
+import Avatar from '../../components/ui/Avatar'
+import StatusPill from '../../components/ui/StatusPill'
+import EmptyState from '../../components/ui/EmptyState'
+import { formatDateTime, timeAgo } from '../../lib/format'
 import ProcessPayrollForm from './ProcessPayrollForm'
 import PayrollPayModal from './PayrollPayModal'
 import PayrollRemarksEdit from './PayrollRemarksEdit'
+import { payrollStatusTone } from './payrollDisplay'
 
 const PAGE_SIZE = 10
 
@@ -255,130 +260,136 @@ function Payroll() {
                         Loading payrolls...
                     </div>
                 ) : payrolls.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        {userFilter ||
-                        monthFilter ||
-                        yearFilter ||
-                        statusFilter
-                            ? 'No payrolls match the current filters.'
-                            : 'No payrolls have been processed yet.'}
-                    </div>
+                    <EmptyState
+                        icon={Wallet}
+                        title={
+                            userFilter ||
+                            monthFilter ||
+                            yearFilter ||
+                            statusFilter
+                                ? 'No payrolls match the current filters'
+                                : 'No payrolls have been processed yet'
+                        }
+                        hint={
+                            userFilter ||
+                            monthFilter ||
+                            yearFilter ||
+                            statusFilter
+                                ? 'Try a different employee, period or status.'
+                                : 'Process payroll for an employee and the run will show up here.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Employee
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Month
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Year
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Basic
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Gross
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Deductions
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Net
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Status
-                                    </th>
-                                    <th className="px-5 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Paid Date
-                                    </th>
-                                    <th className="px-5 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Employee</th>
+                                    <th>Period</th>
+                                    <th className="text-right">Basic</th>
+                                    <th className="text-right">Gross</th>
+                                    <th className="text-right">Deductions</th>
+                                    <th className="text-right">Net</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {payrolls.map((payroll) => {
                                     const isPaid =
                                         payroll.status === PAYROLL_STATUS.PAID
 
                                     return (
-                                        <tr
-                                            key={payroll.id}
-                                            className="hover:bg-slate-50"
-                                        >
+                                        <tr key={payroll.id}>
 
-                                            <td className="px-5 py-4">
-                                                <div className="font-medium text-slate-900">
-                                                    {labelFor(payroll)}
+                                            <td>
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar
+                                                        name={labelFor(payroll)}
+                                                    />
+
+                                                    <div className="min-w-0">
+                                                        <p className="truncate font-semibold text-slate-900">
+                                                            {labelFor(payroll)}
+                                                        </p>
+
+                                                        <p className="truncate text-xs text-slate-500">
+                                                            Payroll #{payroll.id}
+                                                        </p>
+                                                    </div>
                                                 </div>
-                                                <div className="mt-1 text-xs text-slate-400">
-                                                    Payroll #{payroll.id}
-                                                </div>
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm text-slate-600">
-                                                {monthName(
-                                                    payroll.payroll_month,
-                                                )}
+                                            <td className="whitespace-nowrap">
+                                                <p>
+                                                    {monthName(
+                                                        payroll.payroll_month,
+                                                    )}{' '}
+                                                    {payroll.payroll_year}
+                                                </p>
+
+                                                <p
+                                                    className="text-xs text-slate-500"
+                                                    title={formatDateTime(
+                                                        payroll.created_at,
+                                                    )}
+                                                >
+                                                    Processed{' '}
+                                                    {timeAgo(payroll.created_at)}
+                                                </p>
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm text-slate-600">
-                                                {payroll.payroll_year}
-                                            </td>
-
-                                            <td className="px-5 py-4 text-sm text-slate-600">
+                                            <td className="whitespace-nowrap text-right tabular-nums">
                                                 {formatCurrency(
                                                     payroll.basic_salary,
                                                 )}
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm text-slate-600">
+                                            <td className="whitespace-nowrap text-right tabular-nums">
                                                 {formatCurrency(
                                                     payroll.gross_salary,
                                                 )}
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm text-slate-600">
+                                            <td className="whitespace-nowrap text-right tabular-nums">
                                                 {formatCurrency(
                                                     payroll.total_deductions,
                                                 )}
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm font-semibold text-slate-900">
-                                                {formatCurrency(
-                                                    payroll.net_salary,
-                                                )}
-                                            </td>
-
-                                            <td className="px-5 py-4">
-                                                <span
-                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${payrollStatusBadge(
-                                                        payroll.status,
-                                                    )}`}
-                                                >
-                                                    {payrollStatusLabel(
-                                                        payroll.status,
+                                            <td className="whitespace-nowrap text-right tabular-nums">
+                                                <span className="font-semibold text-slate-900">
+                                                    {formatCurrency(
+                                                        payroll.net_salary,
                                                     )}
                                                 </span>
                                             </td>
 
-                                            <td className="px-5 py-4 text-sm text-slate-600">
-                                                {payroll.paid_at
-                                                    ? formatDate(
-                                                          payroll.paid_at,
-                                                      )
-                                                    : '—'}
+                                            <td>
+                                                <StatusPill
+                                                    label={payrollStatusLabel(
+                                                        payroll.status,
+                                                    )}
+                                                    tone={payrollStatusTone(
+                                                        payroll.status,
+                                                    )}
+                                                />
+
+                                                {payroll.paid_at && (
+                                                    <p className="mt-1 whitespace-nowrap text-xs text-slate-500">
+                                                        Paid on{' '}
+                                                        {formatDate(
+                                                            payroll.paid_at,
+                                                        )}
+                                                    </p>
+                                                )}
                                             </td>
 
-                                            <td className="px-5 py-4">
+                                            <td>
                                                 <div className="flex justify-end gap-1">
 
                                                     <button

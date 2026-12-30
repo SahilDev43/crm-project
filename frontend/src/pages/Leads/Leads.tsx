@@ -6,6 +6,10 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  Globe,
+  Inbox,
+  Mail,
+  Phone,
 } from 'lucide-react'
 
 import { getLeads, getLeadStatuses } from '../../api/leads'
@@ -16,6 +20,11 @@ import type { Company } from '../../types/company'
 import DealFromLeadForm from './DealFromLeadForm'
 import LeadDelete from './LeadDelete'
 import LeadView from './LeadView'
+import Avatar from '../../components/ui/Avatar'
+import StatusPill from '../../components/ui/StatusPill'
+import EmptyState from '../../components/ui/EmptyState'
+import { formatDateTime, timeAgo } from '../../lib/format'
+import { leadStatusTone } from './leadDisplay'
 
 function Leads() {
   const [leads, setLeads] = useState<Lead[]>([])
@@ -180,103 +189,91 @@ function Leads() {
       <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
 
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-slate-500">
             Loading leads...
           </div>
         ) : leads.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No leads found.
-          </div>
+          <EmptyState
+            icon={Inbox}
+            title="No leads found"
+            hint="New leads from your website forms will show up here."
+          />
         ) : (
           <div className="overflow-x-auto">
 
             <table className="w-full text-left">
 
-              <thead className="border-b border-slate-200 bg-slate-50">
-
+              <thead>
                 <tr>
-
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                    Lead
-                  </th>
-
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                    Company
-                  </th>
-
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                    Contact
-                  </th>
-
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                    Status
-                  </th>
-
-                  <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                    Source
-                  </th>
-
-                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                    Actions
-                  </th>
-
+                  <th>Lead</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Source</th>
+                  <th>Received</th>
+                  <th className="text-right">Actions</th>
                 </tr>
-
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
 
                 {leads.map((lead) => (
-                  <tr
-                    key={lead.id}
-                    className="hover:bg-slate-50"
-                  >
+                  <tr key={lead.id}>
 
-                    <td className="px-6 py-4">
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={getLeadName(lead)} />
 
-                      <p className="font-medium text-slate-900">
-                        {getLeadName(lead)}
-                      </p>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">
+                            {getLeadName(lead)}
+                          </p>
 
-                      {lead.client_company_name && (
-                        <p className="mt-1 text-xs text-slate-400">
-                          {lead.client_company_name}
+                          <p className="truncate text-xs text-slate-500">
+                            {lead.client_company_name || getCompanyName(lead.company_id)}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <div className="space-y-1">
+                        <p className="flex items-center gap-2 text-slate-700">
+                          <Mail size={13} className="shrink-0 text-slate-400" />
+                          <span className="truncate">{lead.email || '—'}</span>
                         </p>
+
+                        {lead.phone && (
+                          <p className="flex items-center gap-2 text-xs text-slate-500">
+                            <Phone size={13} className="shrink-0 text-slate-400" />
+                            {lead.phone}
+                          </p>
+                        )}
+                      </div>
+                    </td>
+
+                    <td>
+                      <StatusPill
+                        label={lead.status?.name || 'No status'}
+                        tone={leadStatusTone(lead)}
+                      />
+                    </td>
+
+                    <td>
+                      {lead.source ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                          <Globe size={12} className="text-slate-400" />
+                          {lead.source}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
                       )}
-
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-slate-700">
-                      {getCompanyName(lead.company_id)}
+                    <td className="whitespace-nowrap text-slate-600" title={formatDateTime(lead.created_at)}>
+                      {timeAgo(lead.created_at)}
                     </td>
 
-                    <td className="px-6 py-4">
-
-                      <p className="text-sm text-slate-700">
-                        {lead.email || '—'}
-                      </p>
-
-                      {lead.phone && (
-                        <p className="mt-1 text-xs text-slate-400">
-                          {lead.phone}
-                        </p>
-                      )}
-
-                    </td>
-
-                    <td className="px-6 py-4">
-
-                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                        {lead.status?.name || '—'}
-                      </span>
-
-                    </td>
-
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {lead.source || '—'}
-                    </td>
-
-                    <td className="px-6 py-4">
+                    <td>
 
                       <div className="flex justify-end gap-1">
 

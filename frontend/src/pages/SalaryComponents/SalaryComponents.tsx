@@ -6,6 +6,7 @@ import {
     Pencil,
     Plus,
     Power,
+    Puzzle,
     Search,
     Trash2,
 } from 'lucide-react'
@@ -18,10 +19,14 @@ import { getApiErrorMessage } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
 import {
     COMPONENT_TYPE_OPTIONS,
-    componentTypeBadge,
     componentTypeLabel,
 } from '../../lib/payroll'
 import type { SalaryComponent } from '../../types/salaryComponent'
+import StatusPill from '../../components/ui/StatusPill'
+import EmptyState from '../../components/ui/EmptyState'
+import { formatDateTime, timeAgo } from '../../lib/format'
+import { activeTone, componentTypeTone } from '../Payroll/payrollDisplay'
+import ComponentTypeIcon from './ComponentTypeIcon'
 import SalaryComponentForm from './SalaryComponentForm'
 import SalaryComponentEdit from './SalaryComponentEdit'
 import SalaryComponentDelete from './SalaryComponentDelete'
@@ -215,95 +220,106 @@ function SalaryComponents() {
                         Loading salary components...
                     </div>
                 ) : components.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
-                        {debouncedSearch || typeFilter
-                            ? 'No salary components match the current filters.'
-                            : 'No salary components found.'}
-                    </div>
+                    <EmptyState
+                        icon={Puzzle}
+                        title={
+                            debouncedSearch || typeFilter
+                                ? 'No salary components match the current filters'
+                                : 'No salary components found'
+                        }
+                        hint={
+                            debouncedSearch || typeFilter
+                                ? 'Try a different search or type.'
+                                : 'Create earnings and deductions here, then add them to a salary structure.'
+                        }
+                    />
                 ) : (
                     <div className="overflow-x-auto">
 
                         <table className="w-full text-left">
 
-                            <thead className="border-b border-slate-200 bg-slate-50">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Name
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Code
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Type
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Description
-                                    </th>
-                                    <th className="px-6 py-3 text-xs font-semibold uppercase text-slate-500">
-                                        Status
-                                    </th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase text-slate-500">
-                                        Actions
-                                    </th>
+                                    <th>Component</th>
+                                    <th>Type</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
 
                                 {components.map((component) => (
-                                    <tr
-                                        key={component.id}
-                                        className="hover:bg-slate-50"
-                                    >
+                                    <tr key={component.id}>
 
-                                        <td className="px-6 py-4">
-                                            <div className="font-medium text-slate-900">
-                                                {component.name}
-                                            </div>
-                                            <div className="mt-1 text-xs text-slate-400">
-                                                Component #{component.id}
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <ComponentTypeIcon
+                                                    type={
+                                                        component.component_type
+                                                    }
+                                                />
+
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">
+                                                        {component.name}
+                                                    </p>
+
+                                                    <p className="truncate text-xs text-slate-500">
+                                                        {component.code}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">
-                                                {component.code}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${componentTypeBadge(
-                                                    component.component_type,
-                                                )}`}
-                                            >
-                                                {componentTypeLabel(
+                                        <td>
+                                            <StatusPill
+                                                label={componentTypeLabel(
                                                     component.component_type,
                                                 )}
-                                            </span>
+                                                tone={componentTypeTone(
+                                                    component.component_type,
+                                                )}
+                                            />
                                         </td>
 
-                                        <td className="px-6 py-4 text-sm text-slate-600">
-                                            <span className="line-clamp-2 max-w-[18rem]">
-                                                {component.description || '—'}
-                                            </span>
+                                        <td>
+                                            {component.description ? (
+                                                <span className="line-clamp-2 max-w-[18rem] text-slate-600">
+                                                    {component.description}
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-400">
+                                                    —
+                                                </span>
+                                            )}
                                         </td>
 
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                                        <td>
+                                            <StatusPill
+                                                label={
                                                     component.is_active
-                                                        ? 'bg-emerald-100 text-emerald-700'
-                                                        : 'bg-slate-100 text-slate-600'
-                                                }`}
-                                            >
-                                                {component.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
-                                            </span>
+                                                        ? 'Active'
+                                                        : 'Inactive'
+                                                }
+                                                tone={activeTone(
+                                                    component.is_active,
+                                                )}
+                                            />
                                         </td>
 
-                                        <td className="px-6 py-4">
+                                        <td
+                                            className="whitespace-nowrap"
+                                            title={formatDateTime(
+                                                component.created_at,
+                                            )}
+                                        >
+                                            {timeAgo(component.created_at)}
+                                        </td>
+
+                                        <td>
                                             <div className="flex justify-end gap-1">
 
                                                 {canUpdate && (
