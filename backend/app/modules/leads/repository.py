@@ -78,15 +78,18 @@ class LeadRepository(BaseRepository):
         self,
         company_id: int,
         external_lead_id: str,
+        include_deleted: bool = False,
     ) -> Lead | None:
 
-        result = await self.db.execute(
-            select(Lead).where(
-                Lead.company_id == company_id,
-                Lead.external_lead_id == external_lead_id,
-                Lead.is_deleted.is_(False),
-            )
+        query = select(Lead).where(
+            Lead.company_id == company_id,
+            Lead.external_lead_id == external_lead_id,
         )
+
+        if not include_deleted:
+            query = query.where(Lead.is_deleted.is_(False))
+
+        result = await self.db.execute(query)
 
         return result.scalar_one_or_none()
 

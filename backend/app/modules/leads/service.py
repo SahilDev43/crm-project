@@ -97,11 +97,14 @@ class LeadService:
         if data.external_lead_id:
             existing = await self.repo.get_by_external_id(
                 company_id=company_id,
-                external_lead_id=data.external_lead_id
+                external_lead_id=data.external_lead_id,
+                # Deleted leads keep their row, and the unique constraint
+                # on (company_id, external_lead_id) still applies to them.
+                include_deleted=True,
             )
 
             if existing:
-                raise DefaultLeadStatusNotFoundError()
+                raise LeadAlreadyExistsError()
 
         status = await self.repo.get_status_by_code("new")
 

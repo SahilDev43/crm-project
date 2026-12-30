@@ -102,9 +102,9 @@ class CompanyAlreadyExistsError(AppException):
     detail = "Company already exists"
 
 class CompanyInactiveError(AppException):
-    """Raised when compant is inactive."""
+    """Raised when company is inactive."""
     status_code = status.HTTP_400_BAD_REQUEST
-    detail = "Company already exists"
+    detail = "Company is inactive"
 
 class InvalidFileTypeError(AppException):
     """Raised when invalid file type."""
