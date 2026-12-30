@@ -4,6 +4,7 @@ from app.modules.leads.model import Lead
 from app.modules.leads.repository import LeadRepository
 from app.modules.leads.public_schema import PublicLeadCreate
 from app.common.exceptions import (
+    ApiKeyCompanyMismatchError,
     CompanyNotFoundError,
     CompanyInactiveError,
     LeadNotFoundError,
@@ -86,6 +87,9 @@ class LeadService:
         data: PublicLeadCreate
     ) -> Lead:
 
+        if data.company_id is not None and data.company_id != company_id:
+            raise ApiKeyCompanyMismatchError()
+
         company = await self.company_repo.get_by_id(company_id)
 
         if not company:
@@ -112,7 +116,7 @@ class LeadService:
             raise DefaultLeadStatusNotFoundError()
 
         lead = Lead(
-            **data.model_dump(),
+            **data.model_dump(exclude={"company_id"}),
             company_id=company_id,
             status_id=status.id
         )

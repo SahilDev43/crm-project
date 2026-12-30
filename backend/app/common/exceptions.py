@@ -145,6 +145,12 @@ class CompanyApiKeyNotFoundError(AppException):
     status_code = status.HTTP_404_NOT_FOUND
     detail = "Company API key not found"
 
+class ApiKeyCompanyMismatchError(AppException):
+    """Raised when a lead names a company other than the API key's company."""
+    status_code = status.HTTP_403_FORBIDDEN
+    detail = "API key does not belong to this company"
+
+
 class InvalidApiKeyError(AppException):
     """Raised when API Key shows Invalid"""
     status_code = status.HTTP_401_UNAUTHORIZED
