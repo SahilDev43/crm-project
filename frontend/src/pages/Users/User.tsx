@@ -27,13 +27,20 @@ import Avatar from '../../components/ui/Avatar'
 import EmptyState from '../../components/ui/EmptyState'
 import StatusPill from '../../components/ui/StatusPill'
 import { formatDateTime, timeAgo } from '../../lib/format'
+import { useAuth } from '../../auth/AuthContext'
 
 const PAGE_SIZE = 10
 
 function User() {
+    const { hasPermission, user: currentUser, refreshUser } = useAuth()
+    const canCreate = hasPermission('users.create')
+    const canUpdate = hasPermission('users.update')
+    const canDelete = hasPermission('users.delete')
     const [users, setUsers] = useState<UserType[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
+    // Something was saved, but not all of it (e.g. the photo upload failed).
+    const [notice, setNotice] = useState('')
     const [showUserForm, setShowUserForm] = useState(false)
     const [viewUserId, setViewUserId] = useState<number | null>(null)
     const [editUserId, setEditUserId] = useState<number | null>(null)
@@ -130,15 +137,23 @@ function User() {
                     </p>
                 </div>
 
-                <button
-                    type="button" onClick={() => setShowUserForm(true)}
-                    className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <Plus size={17} />
-                    Add User
-                </button>
+                {canCreate && (
+                  <button
+                      type="button" onClick={() => setShowUserForm(true)}
+                      className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                      <Plus size={17} />
+                      Add User
+                  </button>
+                )}
 
             </div>
+
+            {notice && (
+                <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    {notice}
+                </div>
+            )}
 
             {error && (
                 <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -295,23 +310,27 @@ function User() {
                                                     <Eye size={16} />
                                                 </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditUserId(user.id)}
-                                                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                                                    title="Edit"
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
+                                                {canUpdate && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setEditUserId(user.id)}
+                                                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                                                      title="Edit"
+                                                  >
+                                                      <Pencil size={16} />
+                                                  </button>
+                                                )}
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setDeleteUserId(user.id)}
-                                                    className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                {canDelete && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setDeleteUserId(user.id)}
+                                                      className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                                                      title="Delete"
+                                                  >
+                                                      <Trash2 size={16} />
+                                                  </button>
+                                                )}
 
                                             </div>
 
@@ -381,8 +400,9 @@ function User() {
             {showUserForm && (
                 <UserForm
                     onClose={() => setShowUserForm(false)}
-                    onSuccess={() => {
+                    onSuccess={(warning) => {
                         setShowUserForm(false)
+                        setNotice(warning ?? '')
                         loadUsers()
                     }}
                 />
@@ -399,8 +419,15 @@ function User() {
                 <UserEdit
                     userId={editUserId}
                     onClose={() => setEditUserId(null)}
-                    onSuccess={() => {
+                    onSuccess={(warning) => {
+                        // Editing yourself changes the name, photo and
+                        // possibly the permissions shown around the app.
+                        if (editUserId === currentUser?.id) {
+                            void refreshUser()
+                        }
+
                         setEditUserId(null)
+                        setNotice(warning ?? '')
                         loadUsers()
                     }}
                 />

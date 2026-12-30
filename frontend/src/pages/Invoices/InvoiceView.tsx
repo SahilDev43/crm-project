@@ -35,6 +35,7 @@ import StatusPill from '../../components/ui/StatusPill'
 import { formatDay } from '../../lib/format'
 import InvoicePaymentForm from './InvoicePaymentForm'
 import { invoiceStatusLabel, invoiceStatusTone } from './invoiceDisplay'
+import { useAuth } from '../../auth/AuthContext'
 
 // Used instead of onClose while the payment form is open on top.
 const ignoreClose = () => {}
@@ -57,6 +58,7 @@ function InvoiceView({
     const [paymentSummary, setPaymentSummary] =
         useState<InvoicePaymentSummary | null>(null)
 
+    const { hasPermission } = useAuth()
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [showPaymentForm, setShowPaymentForm] = useState(false)
@@ -159,6 +161,7 @@ function InvoiceView({
     }
 
     const canAddPayment =
+        hasPermission('invoices.payments') &&
         (invoice.status === 2 || invoice.status === 3) &&
         paymentSummary &&
         Number(paymentSummary.remaining_amount) > 0
@@ -535,19 +538,27 @@ function InvoiceView({
                     onSuccess={async () => {
                         setShowPaymentForm(false)
 
-                        const [
-                            invoiceData,
-                            paymentsData,
-                            summaryData,
-                        ] = await Promise.all([
-                            getInvoice(invoice.id),
-                            getInvoicePayments(invoice.id),
-                            getInvoicePaymentSummary(invoice.id),
-                        ])
+                        // The payment is saved at this point; a failed
+                        // refresh must not look like a failed payment.
+                        try {
+                            const [
+                                invoiceData,
+                                paymentsData,
+                                summaryData,
+                            ] = await Promise.all([
+                                getInvoice(invoice.id),
+                                getInvoicePayments(invoice.id),
+                                getInvoicePaymentSummary(invoice.id),
+                            ])
 
-                        setInvoice(invoiceData)
-                        setPayments(paymentsData)
-                        setPaymentSummary(summaryData)
+                            setInvoice(invoiceData)
+                            setPayments(paymentsData)
+                            setPaymentSummary(summaryData)
+                        } catch {
+                            setError(
+                                'Payment saved, but the invoice could not be refreshed. Close and reopen it to see the latest figures.'
+                            )
+                        }
                     }}
                 />
             )}

@@ -10,7 +10,7 @@ import type {
 import { formatDuration, formatTime } from '../Attendance/attendanceFormat'
 import { WorkSummaryBadge } from '../Attendance/attendanceStatus'
 import { employeeName } from '../../lib/payroll'
-import { formatCount, todayKey, utcDateKey } from './dashboardData'
+import { businessDateKey, formatCount } from './dashboardData'
 import {
     WidgetCard,
     WidgetEmpty,
@@ -38,15 +38,10 @@ interface SummaryData {
 function AttendanceSummary() {
     const { data, loading, error, reload } = useWidget<SummaryData>(
         async () => {
-            const [totalEmployees, primary] = await Promise.all([
+            const [totalEmployees, records] = await Promise.all([
                 countUsers(),
-                getAttendanceForDate(utcDateKey()),
+                getAttendanceForDate(businessDateKey()),
             ])
-
-            const records =
-                primary.length > 0
-                    ? primary
-                    : await getAttendanceForDate(todayKey())
 
             const rows: Row[] = await Promise.all(
                 records.map(async (attendance) => {

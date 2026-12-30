@@ -133,12 +133,13 @@ function EmployeeSalaryEdit({
 
             await updateEmployeeSalary(salaryId, {
                 effective_from: effectiveFrom,
-                // Preserve an existing end date; only send when present.
-                effective_to: effectiveTo || undefined,
+                // A cleared field is sent as null ("remove the value"), not
+                // left out of the request.
+                effective_to: effectiveTo || null,
                 basic_salary: basicSalary.trim(),
-                gross_salary: grossSalary.trim() || undefined,
+                gross_salary: grossSalary.trim() || null,
                 status,
-                remarks: remarks.trim() || undefined,
+                remarks: remarks.trim() || null,
             })
 
             onSuccess()

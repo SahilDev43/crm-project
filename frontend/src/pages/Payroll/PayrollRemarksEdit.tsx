@@ -22,17 +22,21 @@ function PayrollRemarksEdit({
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
+    // Saving after a failed load would overwrite remarks we never saw.
+    const [loadFailed, setLoadFailed] = useState(false)
 
     useEffect(() => {
         const loadPayroll = async () => {
             try {
                 setLoading(true)
                 setError('')
+                setLoadFailed(false)
 
                 const payroll = await getPayroll(payrollId)
 
                 setRemarks(payroll.remarks ?? '')
             } catch (err: unknown) {
+                setLoadFailed(true)
                 setError(
                     getApiErrorMessage(err, 'Unable to load payroll.'),
                 )
@@ -81,6 +85,7 @@ function PayrollRemarksEdit({
             busy={saving}
             loading={loading}
             loadingText="Loading payroll..."
+            submitDisabled={loadFailed}
             error={error}
             onSubmit={handleSubmit}
             onClose={onClose}

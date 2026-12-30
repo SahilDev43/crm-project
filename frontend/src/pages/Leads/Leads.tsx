@@ -25,8 +25,12 @@ import StatusPill from '../../components/ui/StatusPill'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatDateTime, timeAgo } from '../../lib/format'
 import { leadStatusTone } from './leadDisplay'
+import { useAuth } from '../../auth/AuthContext'
 
 function Leads() {
+  const { hasPermission } = useAuth()
+  const canCreateDeal = hasPermission('deals.create')
+  const canDelete = hasPermission('leads.delete')
   const [leads, setLeads] = useState<Lead[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
   const [statuses, setStatuses] = useState<LeadStatus[]>([])
@@ -52,18 +56,14 @@ function Leads() {
       setLoading(true)
       setError('')
 
-      const [leadData, companyData] =
-        await Promise.all([
-          getLeads({
-            company_id: companyId ? Number(companyId) : undefined,
-            status_id: statusId ? Number(statusId) : undefined,
-            lead_type: leadType || undefined,
-            search: debouncedSearch || undefined,
-            page,
-            page_size: 10,
-          }),
-          getCompanies({ page_size: 100 }),
-        ])
+      const leadData = await getLeads({
+        company_id: companyId ? Number(companyId) : undefined,
+        status_id: statusId ? Number(statusId) : undefined,
+        lead_type: leadType || undefined,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: 10,
+      })
 
       if (leadData.items.length === 0 && page > 1 && leadData.total_pages > 0) {
         setPage(leadData.total_pages)
@@ -71,7 +71,6 @@ function Leads() {
       }
 
       setLeads(leadData.items)
-      setCompanies(companyData.items)
       setTotal(leadData.total)
       setTotalPages(leadData.total_pages)
     } catch (error: any) {
@@ -98,16 +97,20 @@ function Leads() {
     loadLeads()
   }, [debouncedSearch, companyId, statusId, leadType, page])
 
+  // Lookups are loaded apart from the list: a user who may not read
+  // companies still sees their leads (names fall back to "Company #id").
   useEffect(() => {
-    const loadStatuses = async () => {
-      try {
-        setStatuses(await getLeadStatuses())
-      } catch {
-        // The list can still be filtered by company, type, and search.
-      }
+    const loadLookups = async () => {
+      const [statusData, companyData] = await Promise.allSettled([
+        getLeadStatuses(),
+        getCompanies({ page_size: 100 }),
+      ])
+
+      if (statusData.status === 'fulfilled') setStatuses(statusData.value)
+      if (companyData.status === 'fulfilled') setCompanies(companyData.value.items)
     }
 
-    loadStatuses()
+    loadLookups()
   }, [])
 
   const getCompanyName = (
@@ -277,42 +280,42 @@ function Leads() {
 
                       <div className="flex justify-end gap-1">
 
-                        {!lead.is_converted && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setViewLead(lead)
-                              }
-                              title="View"
-                              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            >
-                              <Eye size={16} />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDealLead(lead)
-                              }
-                              title="Add to Deal"
-                              className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                            >
-                              <Handshake size={16} />
-                            </button>
-                          </>
-                        )}
-
                         <button
                           type="button"
                           onClick={() =>
-                            setDeleteLead(lead)
+                            setViewLead(lead)
                           }
-                          title="Delete"
-                          className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                          title="View"
+                          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                         >
-                          <Trash2 size={16} />
+                          <Eye size={16} />
                         </button>
+
+                        {!lead.is_converted && canCreateDeal && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDealLead(lead)
+                            }
+                            title="Add to Deal"
+                            className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                          >
+                            <Handshake size={16} />
+                          </button>
+                        )}
+
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteLead(lead)
+                            }
+                            title="Delete"
+                            className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
 
                       </div>
 

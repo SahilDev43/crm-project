@@ -9,6 +9,8 @@ import { createInvoice, getInvoiceErrorMessage } from '../../api/invoices'
 
 import type { Deal } from '../../types/deal'
 import type { InvoiceCreate as InvoiceCreateData } from '../../types/invoice'
+import { todayKey } from '../../lib/format'
+import { useAuth } from '../../auth/AuthContext'
 
 interface InvoiceCreateProps {
     onClose: () => void
@@ -27,7 +29,9 @@ function InvoiceCreate({
     onClose,
     onSuccess,
 }: InvoiceCreateProps) {
-    const today = new Date().toISOString().split('T')[0]
+    const { user } = useAuth()
+    const companyId = user?.company_id ?? undefined
+    const today = todayKey()
 
     const [deals, setDeals] = useState<Deal[]>([])
     const [dealId, setDealId] = useState('')
@@ -103,7 +107,10 @@ function InvoiceCreate({
             try {
                 setSearchingDeals(true)
 
+                // An invoice can only be raised for a deal of the user's own
+                // company, so do not offer any other.
                 const response = await getDeals({
+                    company_id: companyId,
                     deal_status_id: wonStatusId,
                     search: dealSearch.trim() || undefined,
                     page: 1,
@@ -123,7 +130,7 @@ function InvoiceCreate({
         }, 300)
 
         return () => window.clearTimeout(timer)
-    }, [dealSearch, wonStatusId])
+    }, [dealSearch, wonStatusId, companyId])
 
     const handleDealChange = (deal: Deal) => {
         setDealId(String(deal.id))
@@ -471,8 +478,10 @@ function InvoiceCreate({
                         />
                     </Field>
 
-                    <Field label="State code">
+                    <Field label="State code" required hint="Needed to work out GST.">
                         <input
+                            required
+                            maxLength={10}
                             value={customerStateCode}
                             onChange={(event) =>
                                 setCustomerStateCode(event.target.value)

@@ -27,8 +27,15 @@ import EmptyState from '../../components/ui/EmptyState'
 import StatusPill from '../../components/ui/StatusPill'
 import { invoiceStatusLabel, invoiceStatusTone } from './invoiceDisplay'
 import { formatDay } from '../../lib/format'
+import { useAuth } from '../../auth/AuthContext'
 
 function Invoices() {
+    const { hasPermission } = useAuth()
+    const canCreate = hasPermission('invoices.create')
+    const canUpdate = hasPermission('invoices.update')
+    const canDelete = hasPermission('invoices.delete')
+    const canIssue = hasPermission('invoices.issue')
+    const canCancel = hasPermission('invoices.cancel')
     const [invoices, setInvoices] = useState<Invoice[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -47,6 +54,16 @@ function Invoices() {
             setError('')
 
             const response = await getInvoices(page, 20)
+
+            // The last row of the last page was removed: step back a page.
+            if (
+                response.items.length === 0 &&
+                page > 1 &&
+                response.total_pages > 0
+            ) {
+                setPage(response.total_pages)
+                return
+            }
 
             setInvoices(response.items)
             setTotalPages(response.total_pages)
@@ -133,14 +150,16 @@ function Invoices() {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setShowCreate(true)}
-                    className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <Plus size={16} />
-                    Create Invoice
-                </button>
+                {canCreate && (
+                  <button
+                      type="button"
+                      onClick={() => setShowCreate(true)}
+                      className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                      <Plus size={16} />
+                      Create Invoice
+                  </button>
+                )}
             </div>
 
             {error && (
@@ -248,7 +267,7 @@ function Invoices() {
                                                     <Eye size={16} />
                                                 </button>
 
-                                                {invoice.status === 1 && (
+                                                {invoice.status === 1 && canIssue && (
                                                     <button
                                                         type="button"
                                                         title="Issue"
@@ -261,8 +280,10 @@ function Invoices() {
                                                     </button>
                                                 )}
 
-                                                {invoice.status !== 6 &&
-                                                    invoice.status !== 7 && (
+                                                {/* The backend cancels only draft and issued invoices. */}
+                                                {(invoice.status === 1 ||
+                                                    invoice.status === 2) &&
+                                                    canCancel && (
                                                         <button
                                                             type="button"
                                                             title="Cancel"
@@ -273,7 +294,7 @@ function Invoices() {
                                                         </button>
                                                     )}
 
-                                                {invoice.status === 1 && (
+                                                {invoice.status === 1 && canUpdate && (
                                                     <button
                                                         type="button"
                                                         title="Edit"
@@ -298,14 +319,17 @@ function Invoices() {
                                                     <FileDown size={16} />
                                                 </button>
 
-                                                <button
-                                                    type="button"
-                                                    title="Delete"
-                                                    onClick={() => setDeleteInvoiceData(invoice)}
-                                                    className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                {/* Only drafts can be deleted. */}
+                                                {invoice.status === 1 && canDelete && (
+                                                  <button
+                                                      type="button"
+                                                      title="Delete"
+                                                      onClick={() => setDeleteInvoiceData(invoice)}
+                                                      className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                                                  >
+                                                      <Trash2 size={16} />
+                                                  </button>
+                                                )}
 
                                             </div>
 
@@ -343,7 +367,7 @@ function Invoices() {
 
                     <button
                         type="button"
-                        disabled={page === totalPages}
+                        disabled={page >= totalPages}
                         onClick={() =>
                             setPage((current) => current + 1)
                         }
@@ -358,7 +382,11 @@ function Invoices() {
             {ViewInvoiceId !== null && (
                 <InvoiceView
                     invoiceId={ViewInvoiceId}
-                    onClose={() => setViewInvoiceId(null)}
+                    onClose={() => {
+                        setViewInvoiceId(null)
+                        // A payment recorded in the popup changes the status.
+                        void loadInvoices()
+                    }}
                 />
             )}
 

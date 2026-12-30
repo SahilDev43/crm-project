@@ -18,7 +18,7 @@ import type {
     AttendanceSession,
 } from '../../types/attendance'
 
-import { elapsedSeconds, todayKey, utcDateKey } from './attendanceFormat'
+import { businessDateKey, elapsedSeconds } from './attendanceFormat'
 
 export type WorkState = 'none' | 'working' | 'done'
 
@@ -58,7 +58,7 @@ export function useTodayAttendance(
     const [error, setError] = useState('')
     const [punching, setPunching] = useState(false)
     const [nowMs, setNowMs] = useState(() => Date.now())
-    const dayKeyRef = useRef(todayKey())
+    const dayKeyRef = useRef(businessDateKey())
 
     const reload = useCallback(async () => {
         try {
@@ -67,13 +67,10 @@ export function useTodayAttendance(
 
             const records = await getMyAttendance()
 
-            dayKeyRef.current = todayKey()
+            dayKeyRef.current = businessDateKey()
 
-            // `/attendance/my` is ordered newest-first.  Use the latest
-            // record rather than matching a date string — the backend keys
-            // `attendance_date` off the UTC date, which can differ from the
-            // browser's local date.  `state` below decides if it counts as
-            // "today".
+            // `/attendance/my` is ordered newest-first.  Take the latest
+            // record; `state` below decides if it counts as "today".
             const record = records[0] ?? null
 
             setToday(record)
@@ -127,11 +124,11 @@ export function useTodayAttendance(
         return () => window.clearInterval(intervalId)
     }, [openSession])
 
-    // The backend rolls attendance to a fresh record at local midnight; pick
+    // The backend rolls attendance to a fresh record at business-timezone midnight; pick
     // that up here so a page left open overnight resets with it.
     useEffect(() => {
         const intervalId = window.setInterval(() => {
-            if (todayKey() !== dayKeyRef.current) {
+            if (businessDateKey() !== dayKeyRef.current) {
                 void reload()
             }
         }, 30_000)
@@ -163,12 +160,10 @@ export function useTodayAttendance(
         return sorted[sorted.length - 1].punch_out_at
     }, [openSession, sessions])
 
-    // The latest record counts as "today" if it carries today's date in
-    // either the local or the UTC calendar (the backend uses UTC).
+    // The backend dates a record by the business-timezone day, so compare
+    // against that day rather than this device's calendar.
     const recordIsToday =
-        today !== null &&
-        (today.attendance_date === todayKey() ||
-            today.attendance_date === utcDateKey())
+        today !== null && today.attendance_date === businessDateKey()
 
     const state: WorkState = openSession
         ? 'working'

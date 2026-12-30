@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import axios from 'axios'
 import { BarChart3 } from 'lucide-react'
 
 import { useAuth } from '../../auth/AuthContext'
 import { exportReport } from '../../api/reports'
+import { getApiErrorMessage } from '../../api/errors'
+import { formatValidationDetail } from '../../api/client'
 import { getUsers } from '../../api/users'
 import type { User } from '../../types/user'
 import type { ExportReportType } from '../../types/report'
@@ -32,6 +35,11 @@ function Reports() {
 
     const [employees, setEmployees] = useState<User[]>([])
     const [exporting, setExporting] = useState(false)
+    const [exportError, setExportError] = useState('')
+
+    // Month and year of the Payroll tab, also used by its CSV export.
+    const [payrollMonth, setPayrollMonth] = useState(() => new Date().getMonth() + 1)
+    const [payrollYear, setPayrollYear] = useState(() => new Date().getFullYear())
 
     const canSeeUsers = hasPermission('users.view')
 
@@ -111,16 +119,37 @@ function Reports() {
 
     const handleExport = async () => {
         setExporting(true)
+        setExportError('')
         try {
             await exportReport(exportTypeForTab[activeTab], {
                 date_from: dateFrom,
                 date_to: dateTo,
                 user_id: employeeId ?? undefined,
-                month: new Date(dateTo).getMonth() + 1,
-                year: new Date(dateTo).getFullYear(),
+                month: payrollMonth,
+                year: payrollYear,
             })
-        } catch {
-            // Export failures are non-critical; the report data itself is still visible on screen.
+        } catch (error: unknown) {
+            const fallback = 'Unable to export this report. Please try again.'
+
+            // The export is requested as a file, so an error body arrives as
+            // a Blob and has to be read before its message can be shown.
+            const body =
+                axios.isAxiosError(error) ? error.response?.data : undefined
+
+            if (body instanceof Blob) {
+                try {
+                    const detail = JSON.parse(await body.text())?.detail
+                    setExportError(
+                        typeof detail === 'string'
+                            ? detail
+                            : formatValidationDetail(detail) ?? fallback,
+                    )
+                } catch {
+                    setExportError(fallback)
+                }
+            } else {
+                setExportError(getApiErrorMessage(error, fallback))
+            }
         } finally {
             setExporting(false)
         }
@@ -166,6 +195,12 @@ function Reports() {
                 onExport={handleExport}
             />
 
+            {exportError && (
+                <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                    {exportError}
+                </div>
+            )}
+
             <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
                 {visibleTabs.map((tab) => (
                     <button
@@ -193,10 +228,22 @@ function Reports() {
                 <AttendanceTab dateFrom={dateFrom} dateTo={dateTo} employeeId={employeeId} />
             )}
             {activeTab === 'payroll' && hasPermission('reports.payroll') && (
-                <PayrollTab employeeId={employeeId} />
+                <PayrollTab
+                    key={`payroll-${employeeId ?? 'all'}`}
+                    employeeId={employeeId}
+                    month={payrollMonth}
+                    year={payrollYear}
+                    onMonthChange={setPayrollMonth}
+                    onYearChange={setPayrollYear}
+                />
             )}
             {activeTab === 'performance' && hasPermission('reports.performance') && (
-                <PerformanceTab dateFrom={dateFrom} dateTo={dateTo} employeeId={employeeId} />
+                <PerformanceTab
+                    key={`performance-${dateFrom}-${dateTo}-${employeeId ?? 'all'}`}
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    employeeId={employeeId}
+                />
             )}
         </div>
     )

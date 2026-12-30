@@ -5,6 +5,7 @@ import { CreditCard } from 'lucide-react'
 import { Field, FormGrid, FormModal, inputClass } from '../../components/ui/FormModal'
 
 import { addInvoicePayment, getInvoiceErrorMessage } from '../../api/invoices'
+import { todayKey } from '../../lib/format'
 
 interface InvoicePaymentFormProps {
     invoiceId: number
@@ -18,7 +19,7 @@ function InvoicePaymentForm({
     onSuccess,
 }: InvoicePaymentFormProps) {
     const [paymentDate, setPaymentDate] = useState(
-        new Date().toISOString().split('T')[0]
+        todayKey()
     )
 
     const [amount, setAmount] = useState('')
@@ -62,10 +63,19 @@ function InvoicePaymentForm({
                     transactionReference.trim() || null,
                 remarks: remarks.trim() || null,
             })
-
-            await onSuccess()
         } catch (error: unknown) {
             setError(getInvoiceErrorMessage(error, 'Unable to add payment.'))
+            setLoading(false)
+            return
+        }
+
+        // The payment is saved.  Whatever the caller does next (closing this
+        // form, reloading the invoice) must not be reported as a failed
+        // payment, or the user would enter it a second time.
+        try {
+            await onSuccess()
+        } catch {
+            onClose()
         } finally {
             setLoading(false)
         }

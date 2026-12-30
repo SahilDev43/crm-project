@@ -35,7 +35,10 @@ export interface AiAnswer {
  */
 export const askAi = async (question: string): Promise<AiAnswer> => {
     try {
-        const response = await axios.get<AskAiResponse>(
+        // The assistant reads live CRM data, so it requires login.  An
+        // absolute URL skips the client's base URL but keeps its token and
+        // session-refresh handling.
+        const response = await apiClient.get<AskAiResponse>(
             `${apiOrigin}/ask-ai`,
             { params: { question } },
         )

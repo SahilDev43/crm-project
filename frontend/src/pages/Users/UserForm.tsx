@@ -4,6 +4,7 @@ import { Trash2, Upload, UserPlus } from 'lucide-react'
 import { Field, FormGrid, FormModal, FormSection, inputClass } from '../../components/ui/FormModal'
 
 import { createUser, uploadUserProfileImage } from '../../api/users'
+import { getApiErrorMessage } from '../../api/errors'
 import { getCompanies } from '../../api/companies'
 import { getRoles } from '../../api/roles'
 
@@ -14,7 +15,8 @@ import type { Role } from '../../types/role'
 
 interface UserFormProps {
   onClose: () => void
-  onSuccess: () => void
+  // `warning` is set when the user was saved but the photo was not.
+  onSuccess: (warning?: string) => void
 }
 
 function UserForm({
@@ -155,16 +157,17 @@ function UserForm({
       return
     }
 
+    let newUser
+
     try {
       setLoading(true)
 
-      const newUser = await createUser(form)
-
-      if (imageFile) {
-        await uploadUserProfileImage(newUser.id, imageFile)
-      }
-
-      onSuccess()
+      newUser = await createUser({
+        ...form,
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
+        phone: form.phone?.trim() || null,
+      })
     } catch (error: any) {
       if (error.response?.data?.detail) {
         setError(
@@ -175,9 +178,28 @@ function UserForm({
           'Unable to create user.'
         )
       }
-    } finally {
       setLoading(false)
+      return
     }
+
+    // The user exists from here on.  A failed photo upload must not keep
+    // the form open, or submitting again would report a duplicate email.
+    let warning: string | undefined
+
+    if (imageFile) {
+      try {
+        await uploadUserProfileImage(newUser.id, imageFile)
+      } catch (error: unknown) {
+        const reason = getApiErrorMessage(error, '')
+
+        warning = `The user was created, but the photo could not be uploaded${
+          reason ? ` (${reason})` : ''
+        }. Edit the user to add it again.`
+      }
+    }
+
+    setLoading(false)
+    onSuccess(warning)
   }
 
   return (
@@ -250,6 +272,8 @@ function UserForm({
             value={form.first_name}
             onChange={handleChange}
             required
+            minLength={2}
+            maxLength={100}
             className={inputClass}
             placeholder="John"
           />
@@ -261,6 +285,8 @@ function UserForm({
             value={form.last_name}
             onChange={handleChange}
             required
+            minLength={2}
+            maxLength={100}
             className={inputClass}
             placeholder="Doe"
           />
@@ -293,13 +319,14 @@ function UserForm({
       </FormGrid>
 
       <FormSection title="Account access">
-        <Field label="Password" required>
+        <Field label="Password" required hint="At least 8 characters.">
           <input
             type="password"
             name="password"
             value={form.password}
             onChange={handleChange}
             required
+            minLength={8}
             className={inputClass}
             placeholder="••••••••"
           />

@@ -345,8 +345,10 @@ function InvoiceEdit({
                         />
                     </Field>
 
-                    <Field label="State code">
+                    <Field label="State code" required hint="Needed to work out GST.">
                         <input
+                            required
+                            maxLength={10}
                             value={customerStateCode}
                             onChange={(event) =>
                                 setCustomerStateCode(event.target.value)

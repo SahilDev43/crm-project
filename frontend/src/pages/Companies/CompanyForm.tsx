@@ -9,6 +9,7 @@ import {
   uploadCompanyLogo,
   updateCompany,
 } from '../../api/companies'
+import { getApiErrorMessage } from '../../api/errors'
 import { getAssetUrl } from '../../api/client'
 
 import type {
@@ -20,7 +21,8 @@ import type {
 interface CompanyFormProps {
   company?: Company | null
   onClose: () => void
-  onSuccess: () => void
+  // `warning` is set when the company was saved but the logo was not.
+  onSuccess: (warning?: string) => void
 }
 
 function CompanyForm({
@@ -176,13 +178,28 @@ function CompanyForm({
         savedCompany = await createCompany(data)
       }
 
-      if (logoFile) {
-        await uploadCompanyLogo(savedCompany.id, logoFile)
-      } else if (company?.logo && removeExistingLogo) {
-        await removeCompanyLogo(savedCompany.id)
+      // The company is saved from here on.  A logo problem is reported
+      // rather than keeping the form open, where a second submit would
+      // create the company again.
+      let warning: string | undefined
+
+      try {
+        if (logoFile) {
+          await uploadCompanyLogo(savedCompany.id, logoFile)
+        } else if (company?.logo && removeExistingLogo) {
+          await removeCompanyLogo(savedCompany.id)
+        }
+      } catch (logoError: unknown) {
+        const reason = getApiErrorMessage(logoError, '')
+
+        warning = `The company was ${
+          isEditMode ? 'saved' : 'created'
+        }, but the logo could not be updated${
+          reason ? ` (${reason})` : ''
+        }. Edit the company to try again.`
       }
 
-      onSuccess()
+      onSuccess(warning)
     } catch (error: any) {
       setError(
         getErrorMessage(

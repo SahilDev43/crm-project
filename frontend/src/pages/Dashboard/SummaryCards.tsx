@@ -17,7 +17,7 @@ import {
     getDealTotals,
     getSessionsForAttendance,
 } from '../../api/dashboard'
-import { todayKey, utcDateKey } from './dashboardData'
+import { businessDateKey } from './dashboardData'
 import StatCard from './StatCard'
 import { useWidget } from './useWidget'
 import type { DashboardExperience } from './experience'
@@ -101,9 +101,7 @@ function HrCards() {
     const state = useWidget(async () => {
         const [employees, records] = await Promise.all([
             countUsers(),
-            getAttendanceForDate(utcDateKey()).then((rows) =>
-                rows.length > 0 ? rows : getAttendanceForDate(todayKey()),
-            ),
+            getAttendanceForDate(businessDateKey()),
         ])
 
         const presentUserIds = new Set(records.map((row) => row.user_id))

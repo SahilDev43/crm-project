@@ -9,6 +9,7 @@ import {
   uploadUserProfileImage,
   removeUserProfileImage,
 } from '../../api/users'
+import { getApiErrorMessage } from '../../api/errors'
 import { getCompanies } from '../../api/companies'
 import { getRoles } from '../../api/roles'
 import { getAssetUrl } from '../../api/client'
@@ -20,7 +21,8 @@ import type { Role } from '../../types/role'
 interface UserEditProps {
   userId: number
   onClose: () => void
-  onSuccess: () => void
+  // `warning` is set when the user was saved but the photo was not.
+  onSuccess: (warning?: string) => void
 }
 
 function UserEdit({
@@ -188,13 +190,25 @@ function UserEdit({
 
       await updateUser(userId, updateData)
 
-      if (imageFile) {
-        await uploadUserProfileImage(userId, imageFile)
-      } else if (user?.profile_image && removeExistingImage) {
-        await removeUserProfileImage(userId)
+      // The details are saved; a photo problem is reported, not treated
+      // as a failed save.
+      let warning: string | undefined
+
+      try {
+        if (imageFile) {
+          await uploadUserProfileImage(userId, imageFile)
+        } else if (user?.profile_image && removeExistingImage) {
+          await removeUserProfileImage(userId)
+        }
+      } catch (error: unknown) {
+        const reason = getApiErrorMessage(error, '')
+
+        warning = `The user was saved, but the photo could not be updated${
+          reason ? ` (${reason})` : ''
+        }.`
       }
 
-      onSuccess()
+      onSuccess(warning)
     } catch (error: any) {
       if (error.response?.data?.detail) {
         setError(error.response.data.detail)
@@ -326,12 +340,13 @@ function UserEdit({
 
       <FormSection title="Account access">
         <FormGrid>
-          <Field label="New password">
+          <Field label="New password" hint="At least 8 characters.">
             <input
               type="password"
               name="password"
               value={form.password ?? ''}
               onChange={handleChange}
+              minLength={8}
               placeholder="Leave blank to keep current"
               className={inputClass}
             />

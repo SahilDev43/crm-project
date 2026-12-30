@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import {
   Mail,
   Lock,
@@ -15,12 +15,11 @@ import { useAuth } from '../auth/AuthContext'
 
 function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, isAuthenticated, isLoading } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -48,6 +47,11 @@ function Login() {
     } finally {
       setLoading(false)
     }
+  }
+
+  // Already signed in: there is nothing to do on the login page.
+  if (!isLoading && isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
   }
 
   return (
@@ -179,13 +183,6 @@ function Login() {
                 >
                   Password
                 </label>
-
-                <button
-                  type="button"
-                  className="text-xs font-medium text-red-600 hover:text-red-700"
-                >
-                  Forgot password?
-                </button>
               </div>
 
               <div className="relative">
@@ -220,18 +217,6 @@ function Login() {
                 </button>
               </div>
             </div>
-
-            <label className="flex select-none items-center gap-2 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(event) =>
-                  setRememberMe(event.target.checked)
-                }
-                className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500/30"
-              />
-              Remember me
-            </label>
 
             <button
               type="submit"

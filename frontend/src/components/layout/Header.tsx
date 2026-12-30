@@ -1,6 +1,7 @@
 import { Bell, CalendarDays, ChevronRight } from "lucide-react"
 import { useLocation } from "react-router-dom"
 import { useAuth } from "../../auth/AuthContext"
+import { getAssetUrl } from "../../api/client"
 
 // Where each page sits in the navigation: [section, page].
 const pageTrail: Record<string, [string, string]> = {
@@ -69,7 +70,7 @@ function Header() {
 
                 {user?.profile_image ? (
                     <img
-                        src={user.profile_image}
+                        src={getAssetUrl(user.profile_image)}
                         alt={fullName}
                         title={fullName}
                         className="h-9 w-9 rounded-full object-cover ring-2 ring-white"

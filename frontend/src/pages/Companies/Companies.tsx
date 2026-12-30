@@ -16,6 +16,7 @@ import {
   getCompanies,
   deleteCompany,
 } from '../../api/companies'
+import { getApiErrorMessage } from '../../api/errors'
 
 import type { Company } from '../../types/company'
 import CompanyForm from './CompanyForm'
@@ -26,13 +27,20 @@ import ConfirmModal from '../../components/ui/ConfirmModal'
 import EmptyState from '../../components/ui/EmptyState'
 import StatusPill from '../../components/ui/StatusPill'
 import { formatDateTime, timeAgo } from '../../lib/format'
+import { useAuth } from '../../auth/AuthContext'
 
 const PAGE_SIZE = 10
 
 function Companies() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('companies.create')
+  const canUpdate = hasPermission('companies.update')
+  const canDelete = hasPermission('companies.delete')
   const [companies, setCompanies] = useState<Company[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Something was saved, but not all of it (e.g. the logo upload failed).
+  const [notice, setNotice] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [companyToEdit, setCompanyToEdit] = useState<Company | null>(null)
   const [companyToDelete, setCompanyToDelete] = useState<Company | null>(null)
@@ -73,10 +81,8 @@ function Companies() {
       setCompanies(data.items)
       setTotal(data.total)
       setTotalPages(data.total_pages)
-    } catch {
-      setError(
-        'Unable to load companies.'
-      )
+    } catch (error: unknown) {
+      setError(getApiErrorMessage(error, 'Unable to load companies.'))
     } finally {
       setLoading(false)
     }
@@ -127,19 +133,27 @@ function Companies() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setCompanyToEdit(null)
-            setShowForm(true)
-          }}
-          className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700"
-        >
-          <Plus size={18} />
-          Add Company
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => {
+              setCompanyToEdit(null)
+              setShowForm(true)
+            }}
+            className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700"
+          >
+            <Plus size={18} />
+            Add Company
+          </button>
+        )}
 
       </div>
+
+      {notice && (
+        <div className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+          {notice}
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -275,27 +289,31 @@ function Companies() {
                         <Eye size={17} />
                       </button>
 
-                      <button
-                        type="button" onClick={() => {
-                          setCompanyToEdit(company)
-                          setShowForm(true)
-                        }}
-                        className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
-                        title="Edit"
-                      >
-                        <Pencil size={17} />
-                      </button>
+                      {canUpdate && (
+                        <button
+                          type="button" onClick={() => {
+                            setCompanyToEdit(company)
+                            setShowForm(true)
+                          }}
+                          className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                          title="Edit"
+                        >
+                          <Pencil size={17} />
+                        </button>
+                      )}
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCompanyToDelete(company)
-                        }
-                        className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
-                        title="Delete"
-                      >
-                        <Trash2 size={17} />
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCompanyToDelete(company)
+                          }
+                          className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                          title="Delete"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      )}
 
                     </div>
 
@@ -366,9 +384,10 @@ function Companies() {
             setShowForm(false)
             setCompanyToEdit(null)
           }}
-          onSuccess={() => {
+          onSuccess={(warning) => {
             setShowForm(false)
             setCompanyToEdit(null)
+            setNotice(warning ?? '')
             loadCompanies()
           }}
           />

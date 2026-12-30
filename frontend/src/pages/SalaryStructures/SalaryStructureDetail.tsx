@@ -99,16 +99,20 @@ function SalaryStructureDetail() {
             setLoading(true)
             setError('')
 
+            // The component catalogue needs its own permission and only
+            // supplies names, so it must not fail the whole page.
             const [structureData, componentData, salaryComponentData] =
                 await Promise.all([
                     getSalaryStructure(id),
                     getSalaryStructureComponents(id),
-                    getSalaryComponents({ page: 1, page_size: 100 }),
+                    getSalaryComponents({ page: 1, page_size: 100 }).catch(
+                        () => null,
+                    ),
                 ])
 
             setStructure(structureData)
             setComponents(componentData)
-            setSalaryComponents(salaryComponentData.items)
+            setSalaryComponents(salaryComponentData?.items ?? [])
         } catch (err: unknown) {
             setError(
                 getApiErrorMessage(

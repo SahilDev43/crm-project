@@ -15,8 +15,10 @@ export const formatMoney = (value: string | number): string => {
 
 export const formatPercent = (value: number): string => `${value.toFixed(1)}%`
 
-export const formatMinutesAsHours = (minutes: number): string => {
-    const hours = Math.floor(minutes / 60)
-    const mins = Math.round(minutes % 60)
+// The attendance report returns working time in seconds.
+export const formatSecondsAsHours = (seconds: number): string => {
+    const totalMinutes = Math.round(Math.max(seconds, 0) / 60)
+    const hours = Math.floor(totalMinutes / 60)
+    const mins = totalMinutes % 60
     return `${hours}h ${mins}m`
 }

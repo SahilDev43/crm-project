@@ -29,7 +29,10 @@ import { dealStatusTone } from './dealDisplay'
 const PAGE_SIZE = 10
 
 function Deals() {
-  const { user: currentUser } = useAuth()
+  const { user: currentUser, hasPermission } = useAuth()
+  const canUpdate = hasPermission('deals.update')
+  const canAssign = hasPermission('deals.assign')
+  const canDelete = hasPermission('deals.delete')
   const [deals, setDeals] = useState<Deal[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
   const [users, setUsers] = useState<User[]>([])
@@ -47,6 +50,7 @@ function Deals() {
   const [modal, setModal] = useState<{ id: number, mode: 'view' | 'edit' | 'assign' } | null>(null)
   const [dealToDelete, setDealToDelete] = useState<Deal | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [acceptingId, setAcceptingId] = useState<number | null>(null)
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -58,20 +62,18 @@ function Deals() {
   }, [search])
 
   useEffect(() => {
+    // Each lookup needs its own permission, so one that fails must not
+    // take the other two down with it; rows fall back to ids.
     const loadLookups = async () => {
-      try {
-        const [companyData, userData, statusData] = await Promise.all([
-          getCompanies({ page_size: 100 }),
-          getUsers({ page_size: 100 }),
-          getDealStatuses(),
-        ])
+      const [companyData, userData, statusData] = await Promise.allSettled([
+        getCompanies({ page_size: 100 }),
+        getUsers({ page_size: 100 }),
+        getDealStatuses(),
+      ])
 
-        setCompanies(companyData.items)
-        setUsers(userData.items)
-        setStatuses(statusData)
-      } catch {
-        // Deal rows still render with ID fallbacks if lookup data is unavailable.
-      }
+      if (companyData.status === 'fulfilled') setCompanies(companyData.value.items)
+      if (userData.status === 'fulfilled') setUsers(userData.value.items)
+      if (statusData.status === 'fulfilled') setStatuses(statusData.value)
     }
 
     loadLookups()
@@ -173,12 +175,17 @@ function Deals() {
   }
 
   const acceptDeal = async (deal: Deal) => {
-    if (!currentUser || deal.assigned_to) return
+    if (!currentUser || deal.assigned_to || acceptingId !== null) return
     try {
+      setAcceptingId(deal.id)
       setError('')
       await assignDeal(deal.id, { assigned_to: currentUser.id })
       refresh('Deal accepted successfully.')
-    } catch (error: any) { setError(error.response?.data?.detail || 'Unable to accept deal.') }
+    } catch (error: any) {
+      setError(error.response?.data?.detail || 'Unable to accept deal.')
+    } finally {
+      setAcceptingId(null)
+    }
   }
 
   const confirmDelete = async () => {
@@ -297,42 +304,50 @@ function Deals() {
                           <Eye size={16} />
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setModal({ id: deal.id, mode: 'edit' })}
-                          title="Edit"
-                          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                        >
-                          <Pencil size={16} />
-                        </button>
+                        {canUpdate && (
+                          <button
+                            type="button"
+                            onClick={() => setModal({ id: deal.id, mode: 'edit' })}
+                            title="Edit"
+                            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => setModal({ id: deal.id, mode: 'assign' })}
-                          title="Assign"
-                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                        >
-                          <UserPlus size={16} />
-                        </button>
+                        {canAssign && (
+                          <button
+                            type="button"
+                            onClick={() => setModal({ id: deal.id, mode: 'assign' })}
+                            title="Assign"
+                            className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                          >
+                            <UserPlus size={16} />
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => acceptDeal(deal)}
-                          disabled={Boolean(deal.assigned_to) || !currentUser}
-                          title={deal.assigned_to ? 'Already assigned' : 'Accept Deal'}
-                          className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <CheckCircle size={16} />
-                        </button>
+                        {canAssign && (
+                          <button
+                            type="button"
+                            onClick={() => acceptDeal(deal)}
+                            disabled={Boolean(deal.assigned_to) || !currentUser || acceptingId !== null}
+                            title={deal.assigned_to ? 'Already assigned' : 'Accept Deal'}
+                            className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <CheckCircle size={16} />
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => setDealToDelete(deal)}
-                          title="Delete"
-                          className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => setDealToDelete(deal)}
+                            title="Delete"
+                            className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

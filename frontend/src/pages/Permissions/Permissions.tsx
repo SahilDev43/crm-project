@@ -19,10 +19,15 @@ import PermissionForm from './PermissionForm'
 import PermissionView from './PermissionView'
 import PermissionEdit from './PermissionEdit'
 import PermissionDelete from './PermissionDelete'
+import { useAuth } from '../../auth/AuthContext'
 
 const PAGE_SIZE = 10
 
 function Permissions() {
+    const { hasPermission } = useAuth()
+    const canCreate = hasPermission('permissions.create')
+    const canUpdate = hasPermission('permissions.update')
+    const canDelete = hasPermission('permissions.delete')
     const [permissions, setPermissions] = useState<Permission[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -125,14 +130,16 @@ function Permissions() {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setShowCreate(true)}
-                    className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <Plus size={17} />
-                    Add Permission
-                </button>
+                {canCreate && (
+                  <button
+                      type="button"
+                      onClick={() => setShowCreate(true)}
+                      className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                      <Plus size={17} />
+                      Add Permission
+                  </button>
+                )}
 
             </div>
 
@@ -242,27 +249,31 @@ function Permissions() {
                                                     <Eye size={16} />
                                                 </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setEditPermissionId(permission.id)
-                                                    }
-                                                    title="Edit"
-                                                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
+                                                {canUpdate && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                          setEditPermissionId(permission.id)
+                                                      }
+                                                      title="Edit"
+                                                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                                                  >
+                                                      <Pencil size={16} />
+                                                  </button>
+                                                )}
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeletePermissionId(permission.id)
-                                                    }
-                                                    title="Delete"
-                                                    className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                {canDelete && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                          setDeletePermissionId(permission.id)
+                                                      }
+                                                      title="Delete"
+                                                      className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                                                  >
+                                                      <Trash2 size={16} />
+                                                  </button>
+                                                )}
 
                                             </div>
 

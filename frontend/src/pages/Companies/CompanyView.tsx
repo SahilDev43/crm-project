@@ -33,6 +33,7 @@ import {
 } from '../../components/ui/DetailModal'
 import StatusPill from '../../components/ui/StatusPill'
 import { formatDate, formatDateTime } from '../../lib/format'
+import { useAuth } from '../../auth/AuthContext'
 
 interface CompanyViewProps {
     companyId: number
@@ -43,6 +44,9 @@ function CompanyView({
     companyId,
     onClose,
 }: CompanyViewProps) {
+    const { hasPermission } = useAuth()
+    // Logo changes and API keys are company updates on the backend.
+    const canUpdate = hasPermission('companies.update')
     const [company, setCompany] = useState<Company | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -293,7 +297,7 @@ function CompanyView({
                                 )}
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className={canUpdate ? 'flex items-center gap-2' : 'hidden'}>
 
                                 <label
                                     className={`flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 ${uploadingLogo
@@ -354,13 +358,15 @@ function CompanyView({
                                 Manage API keys used to access this company.
                             </p>
 
-                            <button
-                                type="button"
-                                onClick={() => setShowApiKeyForm(true)}
-                                className="shrink-0 rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-red-700"
-                            >
-                                + Create API Key
-                            </button>
+                            {canUpdate && (
+                              <button
+                                  type="button"
+                                  onClick={() => setShowApiKeyForm(true)}
+                                  className="shrink-0 rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-red-700"
+                              >
+                                  + Create API Key
+                              </button>
+                            )}
 
                         </div>
 
@@ -416,7 +422,7 @@ function CompanyView({
                                             tone={key.is_active ? 'green' : 'slate'}
                                         />
 
-                                        {key.is_active && (
+                                        {key.is_active && canUpdate && (
                                             <button
                                                 type="button"
                                                 onClick={() => setKeyToRevoke(key)}

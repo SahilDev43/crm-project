@@ -53,6 +53,7 @@ import {
 import StatusPill from '../../components/ui/StatusPill'
 import { timeAgo } from '../../lib/format'
 import { dealStatusTone } from './dealDisplay'
+import { useAuth } from '../../auth/AuthContext'
 
 interface DealModalProps {
   dealId: number
@@ -67,6 +68,10 @@ interface DealModalProps {
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500'
 
 function DealModal({ dealId, mode, companies, users, statuses, onClose, onSuccess }: DealModalProps) {
+  const { hasPermission } = useAuth()
+  const canChangeStatus = hasPermission('deals.change_status')
+  // Comments are saved through the deal update permission.
+  const canComment = hasPermission('deals.update')
   const [deal, setDeal] = useState<Deal | null>(null)
   const [feed, setFeed] = useState<DealFeedEntry[]>([])
   const [projectTypes, setProjectTypes] = useState<DealMasterData[]>([])
@@ -359,26 +364,28 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
                     />
                   </DetailSection>
 
-                  <DetailSection title="Change status">
-                    <div className="flex items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
-                      <div className="min-w-0 flex-1">
-                        <Field label="Status">
-                          <select value={statusId} onChange={(event) => setStatusId(event.target.value)} className={inputClass}>
-                            {statuses.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
-                          </select>
-                        </Field>
+                  {canChangeStatus && (
+                    <DetailSection title="Change status">
+                      <div className="flex items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="min-w-0 flex-1">
+                          <Field label="Status">
+                            <select value={statusId} onChange={(event) => setStatusId(event.target.value)} className={inputClass}>
+                              {statuses.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
+                            </select>
+                          </Field>
+                        </div>
+  
+                        <button
+                          type="button"
+                          onClick={submitStatus}
+                          disabled={saving || statusId === deal.deal_status_id.toString()}
+                          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          Update Status
+                        </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={submitStatus}
-                        disabled={saving || statusId === deal.deal_status_id.toString()}
-                        className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        Update Status
-                      </button>
-                    </div>
-                  </DetailSection>
+                    </DetailSection>
+                  )}
                 </div>
               )}
             </div>
@@ -416,19 +423,21 @@ function DealModal({ dealId, mode, companies, users, statuses, onClose, onSucces
                 ))}
               </div>
 
-              <div className="border-t border-slate-200 bg-slate-50/60 p-4">
-                <textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Write a comment..." rows={2} className={inputClass} />
-
-                <button
-                  type="button"
-                  onClick={submitComment}
-                  disabled={saving || !comment.trim()}
-                  className="mt-2 ml-auto flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  <Send size={15} />
-                  Comment
-                </button>
-              </div>
+              {canComment && (
+                <div className="border-t border-slate-200 bg-slate-50/60 p-4">
+                  <textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Write a comment..." rows={2} className={inputClass} />
+  
+                  <button
+                    type="button"
+                    onClick={submitComment}
+                    disabled={saving || !comment.trim()}
+                    className="mt-2 ml-auto flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    <Send size={15} />
+                    Comment
+                  </button>
+                </div>
+              )}
             </div>
 
           </div>

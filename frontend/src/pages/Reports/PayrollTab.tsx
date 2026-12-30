@@ -8,6 +8,11 @@ import { formatMoney } from './reportFormat'
 
 interface TabFilters {
     employeeId: number | null
+    // Owned by the Reports page so "Export CSV" exports the month shown here.
+    month: number
+    year: number
+    onMonthChange: (month: number) => void
+    onYearChange: (year: number) => void
 }
 
 const MONTH_NAMES = [
@@ -52,10 +57,8 @@ function MoneyStat({
     )
 }
 
-function PayrollTab({ employeeId }: TabFilters) {
+function PayrollTab({ employeeId, month, year, onMonthChange, onYearChange }: TabFilters) {
     const now = new Date()
-    const [month, setMonth] = useState(now.getMonth() + 1)
-    const [year, setYear] = useState(now.getFullYear())
     const [page, setPage] = useState(1)
 
     const params = { month, year, user_id: employeeId ?? undefined }
@@ -76,7 +79,7 @@ function PayrollTab({ employeeId }: TabFilters) {
                     <select
                         value={month}
                         onChange={(event) => {
-                            setMonth(Number(event.target.value))
+                            onMonthChange(Number(event.target.value))
                             setPage(1)
                         }}
                         className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
@@ -94,7 +97,7 @@ function PayrollTab({ employeeId }: TabFilters) {
                     <select
                         value={year}
                         onChange={(event) => {
-                            setYear(Number(event.target.value))
+                            onYearChange(Number(event.target.value))
                             setPage(1)
                         }}
                         className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"

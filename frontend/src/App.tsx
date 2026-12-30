@@ -6,7 +6,10 @@ import {
   Navigate,
 } from 'react-router-dom'
 
+import { ShieldAlert } from 'lucide-react'
+
 import { useAuth } from './auth/AuthContext'
+import EmptyState from './components/ui/EmptyState'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login'
 import DashboardLayout from './components/layout/DashboardLayout'
@@ -36,10 +39,31 @@ function RequirePermission({
 }) {
   const { hasPermission } = useAuth()
 
-  return hasPermission(permission) ? (
-    children
-  ) : (
-    <Navigate to="/dashboard" replace />
+  if (hasPermission(permission)) {
+    return children
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <EmptyState
+        icon={ShieldAlert}
+        title="You don't have access to this page"
+        hint="Ask an administrator if you need this permission."
+      />
+    </div>
+  )
+}
+
+// "/" and unknown URLs: the dashboard when signed in, otherwise the login page.
+function HomeRedirect() {
+  const { isAuthenticated, isLoading } = useAuth()
+
+  if (isLoading) {
+    return null
+  }
+
+  return (
+    <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />
   )
 }
 
@@ -65,22 +89,38 @@ function App() {
 
             <Route
               path="/companies"
-              element={<Companies />}
+              element={
+                <RequirePermission permission="companies.view">
+                  <Companies />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/leads"
-              element={<Leads />}
+              element={
+                <RequirePermission permission="leads.view">
+                  <Leads />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/deals"
-              element={<Deals />}
+              element={
+                <RequirePermission permission="deals.view">
+                  <Deals />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/invoices"
-              element={<Invoices />}
+              element={
+                <RequirePermission permission="invoices.view">
+                  <Invoices />
+                </RequirePermission>
+              }
             />
 
             <Route
@@ -94,12 +134,20 @@ function App() {
 
             <Route
               path="/payroll"
-              element={<Payroll />}
+              element={
+                <RequirePermission permission="payroll.view">
+                  <Payroll />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/payroll/:payrollId"
-              element={<PayrollDetail />}
+              element={
+                <RequirePermission permission="payroll.view">
+                  <PayrollDetail />
+                </RequirePermission>
+              }
             />
 
             <Route
@@ -140,17 +188,29 @@ function App() {
 
             <Route
               path="/users"
-              element={<User />}
+              element={
+                <RequirePermission permission="users.view">
+                  <User />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/permissions"
-              element={<Permissions />}
+              element={
+                <RequirePermission permission="permissions.view">
+                  <Permissions />
+                </RequirePermission>
+              }
             />
 
             <Route
               path="/roles"
-              element={<Roles />}
+              element={
+                <RequirePermission permission="roles.view">
+                  <Roles />
+                </RequirePermission>
+              }
             />
 
             <Route
@@ -168,7 +228,7 @@ function App() {
 
         <Route
           path="*"
-          element={<Navigate to="/login" replace />}
+          element={<HomeRedirect />}
         />
 
       </Routes>

@@ -12,7 +12,7 @@ export const getCompanies = async (
     params: GetCompaniesParams = {}
 ): Promise<CompanyListResponse> => {
     const response = await apiClient.get<CompanyListResponse>(
-        '/companies',
+        '/companies/',
         { params }
     )
 
@@ -33,7 +33,7 @@ export const createCompany = async (
     data: CompanyCreate
 ): Promise<Company> => {
     const response = await apiClient.post<Company>(
-        '/companies',
+        '/companies/',
         data
     )
 

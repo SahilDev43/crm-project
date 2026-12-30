@@ -5,7 +5,7 @@ import { getAttendanceReport, getAttendanceUserReport } from '../../api/reports'
 import StatCard from '../Dashboard/StatCard'
 import { WidgetCard, WidgetEmpty, WidgetError, WidgetSkeleton } from '../Dashboard/widgetChrome'
 import { useWidget } from '../Dashboard/useWidget'
-import { formatMinutesAsHours } from './reportFormat'
+import { formatSecondsAsHours } from './reportFormat'
 
 interface TabFilters {
     dateFrom: string
@@ -56,13 +56,13 @@ function AttendanceTab({ dateFrom, dateTo, employeeId }: TabFilters) {
                     error={!!summary.error}
                 />
                 <StatCard
-                    label="Avg. Working Time"
-                    value={summary.data ? Math.round(summary.data.average_working_time) : null}
+                    label="Avg. Working Hours"
+                    value={summary.data ? Math.round(summary.data.average_working_time / 360) / 10 : null}
                     icon={Timer}
                     tone="blue"
                     loading={summary.loading}
                     error={!!summary.error}
-                    hint={summary.data ? formatMinutesAsHours(summary.data.average_working_time) : undefined}
+                    hint={summary.data ? formatSecondsAsHours(summary.data.average_working_time) : undefined}
                 />
             </div>
 
@@ -94,7 +94,7 @@ function AttendanceTab({ dateFrom, dateTo, employeeId }: TabFilters) {
                                             <td className="py-2 text-right text-red-600">{row.absent_days}</td>
                                             <td className="py-2 text-right text-amber-600">{row.late_days}</td>
                                             <td className="py-2 text-right text-slate-900">
-                                                {formatMinutesAsHours(row.total_working_time)}
+                                                {formatSecondsAsHours(row.total_working_time)}
                                             </td>
                                         </tr>
                                     ))}

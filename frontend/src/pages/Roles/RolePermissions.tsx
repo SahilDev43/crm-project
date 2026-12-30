@@ -11,7 +11,33 @@ import {
 
 import { getPermissions } from '../../api/permissions'
 
+import { useAuth } from '../../auth/AuthContext'
+
 import type { Permission } from '../../types/permission'
+
+// The permissions endpoint returns at most 100 rows per page; read every
+// page so permissions past the first hundred can be assigned too.
+const PERMISSION_PAGE_SIZE = 100
+
+const getAllPermissions = async (): Promise<Permission[]> => {
+  const first = await getPermissions({
+    page: 1,
+    page_size: PERMISSION_PAGE_SIZE,
+  })
+
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(first.total_pages - 1, 0) },
+      (_, index) =>
+        getPermissions({
+          page: index + 2,
+          page_size: PERMISSION_PAGE_SIZE,
+        }),
+    ),
+  )
+
+  return [first, ...rest].flatMap((page) => page.items)
+}
 
 interface RolePermissionsProps {
   roleId: number
@@ -24,6 +50,8 @@ function RolePermissions({
   roleName,
   onClose,
 }: RolePermissionsProps) {
+  const { user: currentUser, refreshUser } = useAuth()
+
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [initialIds, setInitialIds] = useState<Set<number>>(new Set())
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
@@ -33,14 +61,19 @@ function RolePermissions({
 
   const [error, setError] = useState('')
 
-  const loadPermissions = async () => {
+  // `keepError` is used after a partly failed save: the lists are re-read
+  // from the server, but the message explaining what happened stays.
+  const loadPermissions = async (keepError = false) => {
     try {
       setLoading(true)
-      setError('')
+
+      if (!keepError) {
+        setError('')
+      }
 
       const [allPermissions, rolePermissions] =
         await Promise.all([
-          getPermissions({ page_size: 100 }),
+          getAllPermissions(),
           getRolePermissions(roleId),
         ])
 
@@ -48,7 +81,7 @@ function RolePermissions({
         rolePermissions.map((permission) => permission.id)
       )
 
-      setPermissions(allPermissions.items)
+      setPermissions(allPermissions)
       setInitialIds(assignedIds)
       setSelectedIds(new Set(assignedIds))
     } catch (error: any) {
@@ -101,7 +134,9 @@ function RolePermissions({
         (id) => !selectedIds.has(id)
       )
 
-      await Promise.all([
+      // Each change is its own request, so some can succeed while others
+      // fail.  Wait for all of them, then work from what the server has.
+      const results = await Promise.allSettled([
         ...toAdd.map((permissionId) =>
           assignRolePermission(roleId, permissionId)
         ),
@@ -110,7 +145,28 @@ function RolePermissions({
         ),
       ])
 
-      setInitialIds(new Set(selectedIds))
+      // Changing your own role changes what you may see and do.
+      if (currentUser?.role_id === roleId) {
+        void refreshUser()
+      }
+
+      const failures = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === 'rejected'
+      )
+
+      if (failures.length > 0) {
+        const detail = failures[0].reason?.response?.data?.detail
+
+        setError(
+          `${failures.length} of ${results.length} changes could not be saved${
+            typeof detail === 'string' ? ` (${detail})` : ''
+          }. The list now shows what is saved.`
+        )
+
+        await loadPermissions(true)
+        return
+      }
 
       onClose()
     } catch (error: any) {

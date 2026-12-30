@@ -113,19 +113,4 @@ export const formatDuration = (
     return withSeconds ? `${base} ${pad(seconds % 60)}s` : base
 }
 
-/** Local calendar date as `YYYY-MM-DD`. */
-export const todayKey = (): string => {
-    const now = new Date()
-    const pad = (value: number) => String(value).padStart(2, '0')
-
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-/**
- * UTC calendar date as `YYYY-MM-DD`.  The backend keys `attendance_date` off
- * `datetime.now(timezone.utc).date()`, so a record for "today" can carry the
- * UTC date, which is a day behind the local date for +ve offsets after
- * midnight local time.
- */
-export const utcDateKey = (): string =>
-    new Date().toISOString().slice(0, 10)
+export { businessDateKey, todayKey } from '../../lib/format'

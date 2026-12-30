@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -11,6 +12,7 @@ import {
   login as loginApi,
   logout as logoutApi,
 } from '../api/auth'
+import { AUTH_LOGOUT_EVENT } from '../api/client'
 
 import type {
   LoginRequest,
@@ -23,6 +25,8 @@ interface AuthContextType {
   isAuthenticated: boolean
   hasPermission: (permission: string) => boolean
   login: (data: LoginRequest) => Promise<void>
+  /** Re-read the signed-in user (name, photo, permissions) from the API. */
+  refreshUser: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -72,6 +76,24 @@ export function AuthProvider({
     loadCurrentUser()
   }, [])
 
+  // The API client fires this when the session cannot be renewed.
+  useEffect(() => {
+    const handleLogout = () => setUser(null)
+
+    window.addEventListener(AUTH_LOGOUT_EVENT, handleLogout)
+
+    return () =>
+      window.removeEventListener(AUTH_LOGOUT_EVENT, handleLogout)
+  }, [])
+
+  const refreshUser = useCallback(async (): Promise<void> => {
+    try {
+      setUser(await getCurrentUser())
+    } catch {
+      // Keep the current user; a dead session is handled by the API client.
+    }
+  }, [])
+
   const login = async (
     data: LoginRequest
   ): Promise<void> => {
@@ -110,6 +132,7 @@ export function AuthProvider({
         isAuthenticated,
         hasPermission,
         login,
+        refreshUser,
         logout,
       }}
     >

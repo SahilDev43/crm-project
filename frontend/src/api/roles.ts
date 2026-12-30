@@ -60,7 +60,7 @@ export const assignRolePermission = async (
   permissionId: number
 ): Promise<void> => {
   await apiClient.post(
-    `roles/${roleId}/permissions/${permissionId}`
+    `/roles/${roleId}/permissions/${permissionId}`
   )
 }
 

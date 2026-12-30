@@ -10,7 +10,7 @@ export const login = async (
     data: LoginRequest
 ): Promise<TokenResponse> => {
     const response = await apiClient.post<TokenResponse>(
-        'auth/login',
+        '/auth/login',
         data
     )
 

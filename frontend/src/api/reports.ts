@@ -18,6 +18,15 @@ import type {
     SalesReport,
 } from '../types/report'
 
+// A cleared date input is an empty string, which the API rejects as an
+// invalid date; leave such filters out of the query instead.
+const dropEmpty = <T extends object>(params: T): Partial<T> =>
+    Object.fromEntries(
+        Object.entries(params).filter(
+            ([, value]) => value !== '' && value !== undefined && value !== null,
+        ),
+    ) as Partial<T>
+
 export interface DateRangeParams {
     date_from?: string
     date_to?: string
@@ -40,7 +49,7 @@ export const getReportSummary = async (): Promise<ReportSummary> => {
 export const getSalesReport = async (
     params: UserScopedParams = {},
 ): Promise<SalesReport> => {
-    const response = await apiClient.get<SalesReport>('/reports/sales', { params })
+    const response = await apiClient.get<SalesReport>('/reports/sales', { params: dropEmpty(params) })
     return response.data
 }
 
@@ -48,7 +57,7 @@ export const getLeadStatusReport = async (
     params: UserScopedParams = {},
 ): Promise<LeadStatusCount[]> => {
     const response = await apiClient.get<LeadStatusCount[]>('/reports/leads/status', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -57,7 +66,7 @@ export const getLeadSourceReport = async (
     params: UserScopedParams = {},
 ): Promise<LeadSourceCount[]> => {
     const response = await apiClient.get<LeadSourceCount[]>('/reports/leads/sources', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -66,7 +75,7 @@ export const getDealPipelineReport = async (
     params: UserScopedParams = {},
 ): Promise<DealPipelineItem[]> => {
     const response = await apiClient.get<DealPipelineItem[]>('/reports/deals/pipeline', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -76,7 +85,7 @@ export const getDealPerformanceReport = async (
 ): Promise<DealPerformanceListResponse> => {
     const response = await apiClient.get<DealPerformanceListResponse>(
         '/reports/deals/performance',
-        { params },
+        { params: dropEmpty(params) },
     )
     return response.data
 }
@@ -84,7 +93,7 @@ export const getDealPerformanceReport = async (
 export const getRevenueReport = async (
     params: DateRangeParams = {},
 ): Promise<RevenueReport> => {
-    const response = await apiClient.get<RevenueReport>('/reports/revenue', { params })
+    const response = await apiClient.get<RevenueReport>('/reports/revenue', { params: dropEmpty(params) })
     return response.data
 }
 
@@ -92,7 +101,7 @@ export const getRevenueTrend = async (
     params: DateRangeParams = {},
 ): Promise<RevenueTrendPoint[]> => {
     const response = await apiClient.get<RevenueTrendPoint[]>('/reports/revenue/trend', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -101,7 +110,7 @@ export const getInvoiceStatusReport = async (
     params: DateRangeParams = {},
 ): Promise<InvoiceStatusCount[]> => {
     const response = await apiClient.get<InvoiceStatusCount[]>('/reports/invoices/status', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -110,7 +119,7 @@ export const getAttendanceReport = async (
     params: UserScopedParams = {},
 ): Promise<AttendanceReport> => {
     const response = await apiClient.get<AttendanceReport>('/reports/attendance', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -120,7 +129,7 @@ export const getAttendanceUserReport = async (
 ): Promise<AttendanceUserListResponse> => {
     const response = await apiClient.get<AttendanceUserListResponse>(
         '/reports/attendance/users',
-        { params },
+        { params: dropEmpty(params) },
     )
     return response.data
 }
@@ -134,7 +143,7 @@ export interface PayrollParams {
 export const getPayrollReport = async (
     params: PayrollParams = {},
 ): Promise<PayrollReport> => {
-    const response = await apiClient.get<PayrollReport>('/reports/payroll', { params })
+    const response = await apiClient.get<PayrollReport>('/reports/payroll', { params: dropEmpty(params) })
     return response.data
 }
 
@@ -143,7 +152,7 @@ export const getPayrollEmployeeReport = async (
 ): Promise<PayrollEmployeeListResponse> => {
     const response = await apiClient.get<PayrollEmployeeListResponse>(
         '/reports/payroll/employees',
-        { params },
+        { params: dropEmpty(params) },
     )
     return response.data
 }
@@ -152,7 +161,7 @@ export const getPerformanceReport = async (
     params: UserScopedParams & PaginationParams & { sort_by?: ReportSortBy } = {},
 ): Promise<PerformanceListResponse> => {
     const response = await apiClient.get<PerformanceListResponse>('/reports/performance', {
-        params,
+        params: dropEmpty(params),
     })
     return response.data
 }
@@ -162,7 +171,7 @@ export const exportReport = async (
     params: UserScopedParams & PayrollParams = {},
 ): Promise<void> => {
     const response = await apiClient.get<Blob>(`/reports/${reportType}/export`, {
-        params,
+        params: dropEmpty(params),
         responseType: 'blob',
     })
 

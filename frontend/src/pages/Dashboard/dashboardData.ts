@@ -17,16 +17,7 @@ export const formatRevenue = (value: number): string =>
         maximumFractionDigits: 0,
     }).format(value)
 
-/** Local calendar date as `YYYY-MM-DD`. */
-export const todayKey = (): string => {
-    const now = new Date()
-    const pad = (value: number) => String(value).padStart(2, '0')
-
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-/** UTC calendar date as `YYYY-MM-DD` (the backend keys attendance off UTC). */
-export const utcDateKey = (): string => new Date().toISOString().slice(0, 10)
+export { businessDateKey, todayKey } from '../../lib/format'
 
 /** "3 hours ago" style relative time from an ISO timestamp. */
 export const timeAgo = (iso: string): string => {

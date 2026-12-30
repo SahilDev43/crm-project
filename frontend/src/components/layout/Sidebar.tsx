@@ -22,6 +22,7 @@ import { useState } from 'react'
 
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { getAssetUrl } from '../../api/client'
 
 interface NavChild {
     name: string
@@ -60,21 +61,25 @@ const sections: NavSection[] = [
                 name: 'Companies',
                 path: '/companies',
                 icon: Building2,
+                permission: 'companies.view',
             },
             {
                 name: 'Leads',
                 path: '/leads',
                 icon: UserPlus,
+                permission: 'leads.view',
             },
             {
                 name: 'Deals',
                 path: '/deals',
                 icon: Handshake,
+                permission: 'deals.view',
             },
             {
                 name: 'Invoices',
                 path: '/invoices',
                 icon: ReceiptText,
+                permission: 'invoices.view',
             },
             {
                 name: 'Reports',
@@ -101,6 +106,7 @@ const sections: NavSection[] = [
                         name: 'Payroll Runs',
                         path: '/payroll',
                         icon: WalletCards,
+                        permission: 'payroll.view',
                     },
                     {
                         name: 'Salary Components',
@@ -126,6 +132,7 @@ const sections: NavSection[] = [
                 name: 'Users',
                 path: '/users',
                 icon: User,
+                permission: 'users.view',
             },
         ],
     },
@@ -140,11 +147,13 @@ const sections: NavSection[] = [
                         name: 'Roles',
                         path: '/roles',
                         icon: ShieldCheck,
+                        permission: 'roles.view',
                     },
                     {
                         name: 'Permissions',
                         path: '/permissions',
                         icon: KeyRound,
+                        permission: 'permissions.view',
                     },
                 ],
             },
@@ -313,7 +322,7 @@ function Sidebar() {
 
                     {user?.profile_image ? (
                         <img
-                            src={user.profile_image}
+                            src={getAssetUrl(user.profile_image)}
                             alt={fullName}
                             className="h-9 w-9 rounded-lg object-cover"
                         />

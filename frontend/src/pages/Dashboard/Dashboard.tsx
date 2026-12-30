@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CalendarDays } from 'lucide-react'
 
 import { useAuth } from '../../auth/AuthContext'
@@ -52,6 +52,10 @@ function Dashboard() {
     const experience = resolveExperience(hasPermission)
     const userId = user?.id ?? 0
 
+    // Bumped when the user punches in or out, so the attendance figures
+    // below are loaded again instead of showing the state from page load.
+    const [attendanceVersion, setAttendanceVersion] = useState(0)
+
     const canLeads = hasPermission('leads.view')
     const canDeals = hasPermission('deals.view')
     const canUsers = hasPermission('users.view')
@@ -99,19 +103,25 @@ function Dashboard() {
 
             {showSummaryCards && (
                 <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${summaryColumns}`}>
-                    <SummaryCards experience={experience} userId={userId} />
+                    <SummaryCards
+                        key={experience === 'hr' ? attendanceVersion : 0}
+                        experience={experience}
+                        userId={userId}
+                    />
                 </div>
             )}
 
             <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
-                    <AttendanceWidget />
+                    <AttendanceWidget
+                        onChange={() => setAttendanceVersion((value) => value + 1)}
+                    />
                 </div>
 
                 <RecentActivities hasPermission={hasPermission} />
             </div>
 
-            {showAttendanceSummary && <AttendanceSummary />}
+            {showAttendanceSummary && <AttendanceSummary key={attendanceVersion} />}
 
             <AdaptiveRow>
                 {[
